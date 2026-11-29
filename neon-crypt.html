@@ -13,8 +13,8 @@ html,body{width:100%;height:100%;background:#05060d;color:#e8f6ff;font-family:sy
 #bottom{position:relative;height:25%;flex:0 0 25%;min-height:0;border-top:2px solid #1c3a66;background:#080a14}
 canvas{display:block;width:100%;height:100%}
 button{font-family:inherit;cursor:pointer;touch-action:none}
-#mute{position:absolute;top:6px;right:108px;width:34px;height:34px;border-radius:9px;border:1px solid #2d5f9a;background:#0c1226;color:#7ff;font-size:17px;padding:0;z-index:3}
-#swap{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:none;z-index:3;padding:11px 20px;border-radius:12px;border:2px solid #5ff;background:#07202eee;color:#fff;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 0 16px #0ff8}
+#pauseBtn{position:absolute;top:6px;right:108px;width:34px;height:34px;border-radius:9px;border:1px solid #2d5f9a;background:#0c1226;color:#7ff;font-size:17px;padding:0;z-index:3}
+#swap{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);display:none;z-index:3;padding:11px 20px;border-radius:12px;border:2px solid #5ff;background:#07202eee;color:#fff;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 0 16px #0ff8}
 .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:18px;background:#04050cf2;z-index:10;text-align:center;overflow-y:auto;touch-action:pan-y}
 .screen.show{display:flex}
 h1{margin:0;font-size:clamp(34px,11vw,58px);letter-spacing:4px;color:#fff;text-shadow:0 0 8px #0ff,0 0 24px #0ff,0 0 48px #f0f}
@@ -28,14 +28,31 @@ h2{margin:0;font-size:28px;color:#fff;text-shadow:0 0 12px #0ff}
 .card .ds{font-size:13px;opacity:.9;margin-top:3px}
 #perkCards{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
 #perkCards.wait{opacity:.45}
+#inv{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);display:flex;gap:6px;z-index:3;width:min(340px,calc(100% - 12px))}
+#inv button{flex:1;height:50px;min-width:0;padding:0;border-radius:10px;border:2px solid #24344f;background:#0a0f20dd;color:#66789a;font-size:11px;font-weight:800;position:relative}
+#inv canvas{position:absolute;left:50%;top:3px;transform:translateX(-50%);width:34px;height:30px}
+#inv span{position:absolute;left:0;right:0;bottom:2px}
+#inv i{position:absolute;left:4px;top:1px;font-style:normal;font-size:9px;opacity:.7}
+#app.desktop #top{height:100%;flex-basis:100%}
+#app.desktop #bottom{display:none}
+.menuBtn{width:100%;max-width:300px;padding:13px;font-size:16px;font-weight:800;border-radius:12px;border:2px solid #2d6fb0;background:#0b1730;color:#fff;flex-shrink:0}
+.menuBtn.main{border-color:#0ff;background:#06283a;box-shadow:0 0 16px #0ff7}
+.menuBtn.warn{border-color:#c0395a;background:#240a16}
+.msg{min-height:18px;font-size:13px;color:#ffe58a;max-width:340px}
+[hidden]{display:none!important}
+#langs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:300px;flex-shrink:0}
+#langs button{padding:10px 4px;font-size:14px;font-weight:700;border-radius:10px;border:2px solid #24497a;background:#0b1730;color:#fff}
+#langs button.on{border-color:#0ff;background:#06283a;box-shadow:0 0 10px #0ff7}
+.menuBtn,.big{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="top">
     <canvas id="game"></canvas>
-    <button id="mute" aria-label="Zvuk">🔊</button>
-    <button id="swap">⇄ ZAMIJENI ORUŽJE</button>
+    <button id="pauseBtn" aria-label="Pauza">⏸</button>
+    <button id="swap"></button>
+    <div id="inv"></div>
   </div>
   <div id="bottom"><canvas id="pad"></canvas></div>
 </div>
@@ -43,28 +60,68 @@ h2{margin:0;font-size:28px;color:#fff;text-shadow:0 0 12px #0ff}
 <div id="menu" class="screen show">
   <h1>NEON CRYPT</h1>
   <div class="box">
-    <b>Mobitel:</b> lijeva polovica donje zone je joystick, a desna je <b>DASH</b>.<br>
-    <b>Računalo:</b> WASD ili strelice za kretanje, razmaknica ili Shift za dash, E za zamjenu oružja, M za zvuk. Radi i miš.<br>
-    Ciljanje i napad su <b>automatski</b>. Dash te čini neranjivim.
+    <span data-i18n="helpMobile"></span><br>
+    <span data-i18n="helpDesktop"></span><br>
+    <span data-i18n="helpAim"></span>
   </div>
   <div class="box">
-    Očisti sobe, pronađi <b style="color:#fd4">blago</b> i <b style="color:#4f8">trgovinu</b> (stani na postolje), pobijedi <b style="color:#f46">bossa</b> i uđi u portal.<br>
-    <b>Karta:</b> S start · ⚔ borba · ◆ blago · $ trgovina · ☠ boss · ? neistraženo
+    <span data-i18n="helpGoal"></span><br>
+    <span data-i18n="helpMap"></span>
   </div>
   <div class="box" id="menuBest"></div>
-  <button class="big" id="play">IGRAJ</button>
+  <button class="menuBtn main" id="continue" data-i18n="continue">NASTAVI</button>
+  <button class="menuBtn main" id="play" data-i18n="newGame">NOVA IGRA</button>
+  <button class="menuBtn" data-act="settings" data-i18n="settings">POSTAVKE</button>
+  <button class="menuBtn" data-act="export" id="menuExport" data-i18n="exportSave">IZVEZI SAVE</button>
+  <button class="menuBtn" data-act="import" data-i18n="importSave">UVEZI SAVE</button>
+  <div class="msg"></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</div>
+
+<div id="pause" class="screen">
+  <h2 data-i18n="pause">PAUZA</h2>
+  <button class="menuBtn main" id="resume" data-i18n="continue">NASTAVI</button>
+  <button class="menuBtn" id="saveBtn" data-i18n="save">SPREMI</button>
+  <button class="menuBtn" data-act="export" data-i18n="exportSave">IZVEZI SAVE</button>
+  <button class="menuBtn" data-act="settings" data-i18n="settings">POSTAVKE</button>
+  <button class="menuBtn" id="quit" data-i18n="saveQuit">SPREMI I IZAĐI</button>
+  <button class="menuBtn warn" id="restart" data-i18n="newGame">NOVA IGRA</button>
+  <div class="msg"></div>
+</div>
+
+<div id="settings" class="screen">
+  <h2 data-i18n="settings">POSTAVKE</h2>
+  <button class="menuBtn" id="setSound"></button>
+  <button class="menuBtn" id="setSides"></button>
+  <div data-i18n="language">Jezik</div>
+  <div id="langs"></div>
+  <button class="menuBtn main" id="setBack" data-i18n="back">NATRAG</button>
+</div>
+
+<div id="confirm" class="screen">
+  <h2 data-i18n="sure">JESI LI SIGURAN?</h2>
+  <div class="box" id="confirmText"></div>
+  <button class="menuBtn warn" id="yes" data-i18n="yes">DA</button>
+  <button class="menuBtn main" id="no" data-i18n="no">NE</button>
+</div>
+
+<div id="chooser" class="screen">
+  <h2 data-i18n="bagFull">INVENTORY JE PUN</h2>
+  <div class="msg" id="chooserText"></div>
+  <div id="chooserList" style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%"></div>
+  <button class="menuBtn main" id="leave" data-i18n="leave">OSTAVI NA PODU</button>
 </div>
 
 <div id="levelup" class="screen">
-  <h2>NOVA RAZINA!</h2>
-  <div>Odaberi jedan perk</div>
+  <h2 data-i18n="levelUp">NOVA RAZINA!</h2>
+  <div data-i18n="choosePerk">Odaberi jedan perk</div>
   <div id="perkCards"></div>
 </div>
 
 <div id="over" class="screen">
-  <h1 style="text-shadow:0 0 10px #f36,0 0 30px #f36">KRAJ IGRE</h1>
+  <h1 style="text-shadow:0 0 10px #f36,0 0 30px #f36" data-i18n="gameOver">KRAJ IGRE</h1>
   <div class="box" id="summary"></div>
-  <button class="big" id="again">IGRAJ PONOVO</button>
+  <button class="big" id="again" data-i18n="again">IGRAJ PONOVO</button>
 </div>
 
 <script>
@@ -81,6 +138,155 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const $ = id => document.getElementById(id);
+
+/* ---------- Jezici ---------- */
+const LANGS = { hr: 'Hrvatski', en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', pt: 'Português (BR)', pl: 'Polski', ru: 'Русский', zh: '简体中文' };
+const LANG_IDS = Object.keys(LANGS);
+// redoslijed: hr, en, de, es, fr, it, pt, pl, ru, zh
+const TR = {
+helpMobile: ['<b>Mobitel:</b> u donjoj zoni su joystick i <b>DASH</b> (strane mijenjaš u postavkama). Dodirni slot za zamjenu oružja.',
+'<b>Mobile:</b> the joystick and <b>DASH</b> are in the bottom area (swap sides in Settings). Tap a slot to switch weapons.',
+'<b>Handy:</b> Joystick und <b>DASH</b> sind unten (Seiten in den Einstellungen tauschbar). Tippe auf einen Slot, um die Waffe zu wechseln.',
+'<b>Móvil:</b> el joystick y <b>DASH</b> están en la zona inferior (cambia los lados en Ajustes). Toca una ranura para cambiar de arma.',
+'<b>Mobile :</b> le joystick et <b>DASH</b> sont en bas (côtés inversables dans les Options). Touche un emplacement pour changer d’arme.',
+'<b>Mobile:</b> joystick e <b>DASH</b> sono in basso (puoi invertirli nelle Impostazioni). Tocca uno slot per cambiare arma.',
+'<b>Celular:</b> o joystick e o <b>DASH</b> ficam na parte de baixo (troque os lados nas Configurações). Toque em um espaço para trocar de arma.',
+'<b>Telefon:</b> joystick i <b>DASH</b> są na dole (strony zamienisz w Ustawieniach). Dotknij slotu, aby zmienić broń.',
+'<b>Телефон:</b> джойстик и <b>DASH</b> внизу (стороны меняются в настройках). Нажми на ячейку, чтобы сменить оружие.',
+'<b>手机：</b>摇杆和 <b>DASH</b> 位于屏幕下方（可在设置中左右互换）。点击栏位切换武器。'],
+helpDesktop: ['<b>Računalo:</b> WASD ili strelice za kretanje, razmaknica, Shift ili desni klik za dash, E za kupljenje oružja, 1–5 za inventory, Esc ili P za pauzu, M za zvuk.',
+'<b>Desktop:</b> WASD or arrows to move; Space, Shift or right-click to dash; E to pick up weapons; 1–5 for inventory; Esc or P to pause; M for sound.',
+'<b>PC:</b> WASD oder Pfeiltasten zum Bewegen; Leertaste, Shift oder Rechtsklick für Dash; E zum Aufheben; 1–5 für das Inventar; Esc oder P für Pause; M für Ton.',
+'<b>PC:</b> WASD o flechas para moverte; Espacio, Shift o clic derecho para el dash; E para recoger armas; 1–5 para el inventario; Esc o P para pausar; M para el sonido.',
+'<b>PC :</b> ZQSD (touches WASD) ou flèches pour bouger ; Espace, Maj ou clic droit pour le dash ; E pour ramasser ; 1–5 pour l’inventaire ; Échap ou P pour la pause ; M pour le son.',
+'<b>PC:</b> WASD o frecce per muoverti; Spazio, Shift o clic destro per il dash; E per raccogliere le armi; 1–5 per l’inventario; Esc o P per la pausa; M per l’audio.',
+'<b>PC:</b> WASD ou setas para mover; Espaço, Shift ou clique direito para o dash; E para pegar armas; 1–5 para o inventário; Esc ou P para pausar; M para o som.',
+'<b>Komputer:</b> WASD lub strzałki – ruch; Spacja, Shift lub prawy przycisk – dash; E – podnoszenie broni; 1–5 – ekwipunek; Esc lub P – pauza; M – dźwięk.',
+'<b>ПК:</b> WASD или стрелки — движение; пробел, Shift или правая кнопка мыши — рывок; E — подобрать оружие; 1–5 — инвентарь; Esc или P — пауза; M — звук.',
+'<b>电脑：</b>WASD 或方向键移动；空格、Shift 或右键冲刺；E 拾取武器；1–5 切换物品栏；Esc 或 P 暂停；M 开关声音。'],
+helpAim: ['Ciljanje i napad su <b>automatski</b>. Dash te čini neranjivim.', 'Aiming and attacking are <b>automatic</b>. Dashing makes you invulnerable.', 'Zielen und Angreifen sind <b>automatisch</b>. Beim Dash bist du unverwundbar.', 'Apuntar y atacar es <b>automático</b>. El dash te hace invulnerable.', 'La visée et l’attaque sont <b>automatiques</b>. Le dash te rend invulnérable.', 'Mira e attacco sono <b>automatici</b>. Il dash ti rende invulnerabile.', 'Mira e ataque são <b>automáticos</b>. O dash deixa você invulnerável.', 'Celowanie i atak są <b>automatyczne</b>. Dash daje nietykalność.', 'Прицеливание и атака <b>автоматические</b>. Во время рывка ты неуязвим.', '瞄准和攻击是<b>自动</b>的。冲刺时无敌。'],
+helpGoal: ['Očisti sobe, pronađi <b style="color:#fd4">blago</b> i <b style="color:#4f8">trgovinu</b> (stani na postolje), pobijedi <b style="color:#f46">bossa</b> i uđi u portal.',
+'Clear rooms, find the <b style="color:#fd4">treasure</b> and the <b style="color:#4f8">shop</b> (stand on a pedestal), beat the <b style="color:#f46">boss</b> and enter the portal.',
+'Säubere Räume, finde den <b style="color:#fd4">Schatz</b> und den <b style="color:#4f8">Laden</b> (auf ein Podest stellen), besiege den <b style="color:#f46">Boss</b> und betritt das Portal.',
+'Limpia las salas, encuentra el <b style="color:#fd4">tesoro</b> y la <b style="color:#4f8">tienda</b> (ponte sobre un pedestal), vence al <b style="color:#f46">jefe</b> y entra en el portal.',
+'Nettoie les salles, trouve le <b style="color:#fd4">trésor</b> et la <b style="color:#4f8">boutique</b> (place-toi sur un socle), bats le <b style="color:#f46">boss</b> et entre dans le portail.',
+'Ripulisci le stanze, trova il <b style="color:#fd4">tesoro</b> e il <b style="color:#4f8">negozio</b> (sali su un piedistallo), sconfiggi il <b style="color:#f46">boss</b> ed entra nel portale.',
+'Limpe as salas, encontre o <b style="color:#fd4">tesouro</b> e a <b style="color:#4f8">loja</b> (fique sobre um pedestal), derrote o <b style="color:#f46">chefe</b> e entre no portal.',
+'Czyść pokoje, znajdź <b style="color:#fd4">skarb</b> i <b style="color:#4f8">sklep</b> (stań na postumencie), pokonaj <b style="color:#f46">bossa</b> i wejdź do portalu.',
+'Зачищай комнаты, найди <b style="color:#fd4">сокровище</b> и <b style="color:#4f8">магазин</b> (встань на постамент), победи <b style="color:#f46">босса</b> и войди в портал.',
+'清理房间，找到<b style="color:#fd4">宝藏</b>和<b style="color:#4f8">商店</b>（站到底座上购买），击败<b style="color:#f46">首领</b>，然后进入传送门。'],
+helpMap: ['<b>Karta:</b> S start · ⚔ borba · ◆ blago · $ trgovina · ☠ boss · ? neistraženo', '<b>Map:</b> S start · ⚔ combat · ◆ treasure · $ shop · ☠ boss · ? unexplored', '<b>Karte:</b> S Start · ⚔ Kampf · ◆ Schatz · $ Laden · ☠ Boss · ? unerkundet', '<b>Mapa:</b> S inicio · ⚔ combate · ◆ tesoro · $ tienda · ☠ jefe · ? sin explorar', '<b>Carte :</b> S départ · ⚔ combat · ◆ trésor · $ boutique · ☠ boss · ? inexploré', '<b>Mappa:</b> S inizio · ⚔ lotta · ◆ tesoro · $ negozio · ☠ boss · ? inesplorato', '<b>Mapa:</b> S início · ⚔ combate · ◆ tesouro · $ loja · ☠ chefe · ? inexplorado', '<b>Mapa:</b> S start · ⚔ walka · ◆ skarb · $ sklep · ☠ boss · ? niezbadane', '<b>Карта:</b> S старт · ⚔ бой · ◆ сокровище · $ магазин · ☠ босс · ? не изучено', '<b>地图：</b>S 起点 · ⚔ 战斗 · ◆ 宝藏 · $ 商店 · ☠ 首领 · ? 未探索'],
+continue: ['NASTAVI', 'CONTINUE', 'FORTSETZEN', 'CONTINUAR', 'CONTINUER', 'CONTINUA', 'CONTINUAR', 'KONTYNUUJ', 'ПРОДОЛЖИТЬ', '继续'],
+newGame: ['NOVA IGRA', 'NEW GAME', 'NEUES SPIEL', 'NUEVA PARTIDA', 'NOUVELLE PARTIE', 'NUOVA PARTITA', 'NOVO JOGO', 'NOWA GRA', 'НОВАЯ ИГРА', '新游戏'],
+settings: ['POSTAVKE', 'SETTINGS', 'EINSTELLUNGEN', 'AJUSTES', 'OPTIONS', 'IMPOSTAZIONI', 'CONFIGURAÇÕES', 'USTAWIENIA', 'НАСТРОЙКИ', '设置'],
+exportSave: ['IZVEZI SAVE', 'EXPORT SAVE', 'SPIELSTAND EXPORTIEREN', 'EXPORTAR PARTIDA', 'EXPORTER LA SAUVEGARDE', 'ESPORTA SALVATAGGIO', 'EXPORTAR SAVE', 'EKSPORTUJ ZAPIS', 'ЭКСПОРТ СОХРАНЕНИЯ', '导出存档'],
+importSave: ['UVEZI SAVE', 'IMPORT SAVE', 'SPIELSTAND IMPORTIEREN', 'IMPORTAR PARTIDA', 'IMPORTER UNE SAUVEGARDE', 'IMPORTA SALVATAGGIO', 'IMPORTAR SAVE', 'IMPORTUJ ZAPIS', 'ИМПОРТ СОХРАНЕНИЯ', '导入存档'],
+pause: ['PAUZA', 'PAUSED', 'PAUSE', 'PAUSA', 'PAUSE', 'PAUSA', 'PAUSADO', 'PAUZA', 'ПАУЗА', '已暂停'],
+save: ['SPREMI', 'SAVE', 'SPEICHERN', 'GUARDAR', 'SAUVEGARDER', 'SALVA', 'SALVAR', 'ZAPISZ', 'СОХРАНИТЬ', '保存'],
+saveQuit: ['SPREMI I IZAĐI', 'SAVE AND QUIT', 'SPEICHERN & BEENDEN', 'GUARDAR Y SALIR', 'SAUVEGARDER ET QUITTER', 'SALVA ED ESCI', 'SALVAR E SAIR', 'ZAPISZ I WYJDŹ', 'СОХРАНИТЬ И ВЫЙТИ', '保存并退出'],
+back: ['NATRAG', 'BACK', 'ZURÜCK', 'VOLVER', 'RETOUR', 'INDIETRO', 'VOLTAR', 'WSTECZ', 'НАЗАД', '返回'],
+language: ['Jezik', 'Language', 'Sprache', 'Idioma', 'Langue', 'Lingua', 'Idioma', 'Język', 'Язык', '语言'],
+soundOn: ['ZVUK: UKLJUČEN', 'SOUND: ON', 'TON: AN', 'SONIDO: SÍ', 'SON : ACTIVÉ', 'AUDIO: SÌ', 'SOM: LIGADO', 'DŹWIĘK: WŁ.', 'ЗВУК: ВКЛ.', '声音：开'],
+soundOff: ['ZVUK: ISKLJUČEN', 'SOUND: OFF', 'TON: AUS', 'SONIDO: NO', 'SON : COUPÉ', 'AUDIO: NO', 'SOM: DESLIGADO', 'DŹWIĘK: WYŁ.', 'ЗВУК: ВЫКЛ.', '声音：关'],
+sidesNormal: ['JOYSTICK lijevo · DASH desno', 'JOYSTICK left · DASH right', 'JOYSTICK links · DASH rechts', 'JOYSTICK izq. · DASH der.', 'JOYSTICK gauche · DASH droite', 'JOYSTICK sinistra · DASH destra', 'JOYSTICK esq. · DASH dir.', 'JOYSTICK lewo · DASH prawo', 'ДЖОЙСТИК слева · DASH справа', '摇杆在左 · DASH 在右'],
+sidesSwapped: ['DASH lijevo · JOYSTICK desno', 'DASH left · JOYSTICK right', 'DASH links · JOYSTICK rechts', 'DASH izq. · JOYSTICK der.', 'DASH gauche · JOYSTICK droite', 'DASH sinistra · JOYSTICK destra', 'DASH esq. · JOYSTICK dir.', 'DASH lewo · JOYSTICK prawo', 'DASH слева · ДЖОЙСТИК справа', 'DASH 在左 · 摇杆在右'],
+sure: ['JESI LI SIGURAN?', 'ARE YOU SURE?', 'BIST DU SICHER?', '¿SEGURO?', 'ES-TU SÛR ?', 'SEI SICURO?', 'TEM CERTEZA?', 'NA PEWNO?', 'ТЫ УВЕРЕН?', '确定吗？'],
+yes: ['DA', 'YES', 'JA', 'SÍ', 'OUI', 'SÌ', 'SIM', 'TAK', 'ДА', '是'],
+no: ['NE', 'NO', 'NEIN', 'NO', 'NON', 'NO', 'NÃO', 'NIE', 'НЕТ', '否'],
+bagFull: ['INVENTORY JE PUN', 'INVENTORY FULL', 'INVENTAR VOLL', 'INVENTARIO LLENO', 'INVENTAIRE PLEIN', 'INVENTARIO PIENO', 'INVENTÁRIO CHEIO', 'PEŁNY EKWIPUNEK', 'ИНВЕНТАРЬ ПОЛОН', '物品栏已满'],
+leave: ['OSTAVI NA PODU', 'LEAVE IT', 'LIEGEN LASSEN', 'DEJAR EN EL SUELO', 'LAISSER AU SOL', 'LASCIA A TERRA', 'DEIXAR NO CHÃO', 'ZOSTAW', 'ОСТАВИТЬ', '留在地上'],
+chooseText: ['Novo: {0} Lv {1}. Što mijenjaš?', 'New: {0} Lv {1}. Replace which?', 'Neu: {0} Lv {1}. Was ersetzen?', 'Nueva: {0} Lv {1}. ¿Cuál cambias?', 'Nouveau : {0} Lv {1}. Remplacer quoi ?', 'Nuova: {0} Lv {1}. Quale sostituisci?', 'Nova: {0} Lv {1}. Trocar qual?', 'Nowa: {0} Lv {1}. Co zamienić?', 'Новое: {0} Lv {1}. Что заменить?', '新武器：{0} Lv {1}。替换哪一个？'],
+active: ['Aktivno', 'Active', 'Aktiv', 'Activa', 'Active', 'Attiva', 'Ativa', 'Aktywna', 'Активное', '当前'],
+slot: ['Slot {0}', 'Slot {0}', 'Slot {0}', 'Ranura {0}', 'Case {0}', 'Slot {0}', 'Espaço {0}', 'Slot {0}', 'Ячейка {0}', '栏位 {0}'],
+levelUp: ['NOVA RAZINA!', 'LEVEL UP!', 'LEVEL UP!', '¡SUBES DE NIVEL!', 'NIVEAU SUPÉRIEUR !', 'NUOVO LIVELLO!', 'SUBIU DE NÍVEL!', 'NOWY POZIOM!', 'НОВЫЙ УРОВЕНЬ!', '升级！'],
+choosePerk: ['Odaberi jedan perk', 'Choose one perk', 'Wähle einen Perk', 'Elige una ventaja', 'Choisis un atout', 'Scegli un potenziamento', 'Escolha uma vantagem', 'Wybierz jeden perk', 'Выбери один перк', '选择一个强化'],
+perkLevel: [' ({0}. razina)', ' (rank {0})', ' (Stufe {0})', ' (rango {0})', ' (rang {0})', ' (grado {0})', ' (nível {0})', ' (poziom {0})', ' (ранг {0})', '（{0} 级）'],
+gameOver: ['KRAJ IGRE', 'GAME OVER', 'GAME OVER', 'FIN DEL JUEGO', 'PARTIE FINIE', 'GAME OVER', 'FIM DE JOGO', 'KONIEC GRY', 'КОНЕЦ ИГРЫ', '游戏结束'],
+again: ['IGRAJ PONOVO', 'PLAY AGAIN', 'NOCHMAL SPIELEN', 'JUGAR DE NUEVO', 'REJOUER', 'GIOCA ANCORA', 'JOGAR DE NOVO', 'ZAGRAJ PONOWNIE', 'ИГРАТЬ СНОВА', '再玩一次'],
+sumFloor: ['Dosegnuti kat', 'Floor reached', 'Erreichte Ebene', 'Piso alcanzado', 'Étage atteint', 'Piano raggiunto', 'Andar alcançado', 'Osiągnięte piętro', 'Достигнутый этаж', '到达层数'],
+sumKills: ['Poraženi neprijatelji', 'Enemies defeated', 'Besiegte Gegner', 'Enemigos derrotados', 'Ennemis vaincus', 'Nemici sconfitti', 'Inimigos derrotados', 'Pokonani wrogowie', 'Побеждено врагов', '击败敌人'],
+sumGold: ['Sakupljeno zlato', 'Gold collected', 'Gesammeltes Gold', 'Oro recogido', 'Or ramassé', 'Oro raccolto', 'Ouro coletado', 'Zebrane złoto', 'Собрано золота', '收集金币'],
+sumLevel: ['Razina lika', 'Character level', 'Charakterlevel', 'Nivel del personaje', 'Niveau du personnage', 'Livello personaggio', 'Nível do personagem', 'Poziom postaci', 'Уровень героя', '角色等级'],
+record: ['rekord', 'record', 'Rekord', 'récord', 'record', 'record', 'recorde', 'rekord', 'рекорд', '新纪录'],
+best: ['Najbolji rezultat', 'Best run', 'Bestleistung', 'Mejor partida', 'Meilleur score', 'Record migliore', 'Melhor resultado', 'Najlepszy wynik', 'Лучший результат', '最佳成绩'],
+bestLine: ['kat {0} · poraženih {1}', 'floor {0} · defeated {1}', 'Ebene {0} · besiegt {1}', 'piso {0} · derrotados {1}', 'étage {0} · vaincus {1}', 'piano {0} · sconfitti {1}', 'andar {0} · derrotados {1}', 'piętro {0} · pokonani {1}', 'этаж {0} · побеждено {1}', '第 {0} 层 · 击败 {1}'],
+noBest: ['još ga nema', 'none yet', 'noch keine', 'aún no hay', 'aucun pour l’instant', 'ancora nessuno', 'ainda não há', 'jeszcze brak', 'пока нет', '暂无'],
+noSave: ['Nema spremljene igre.', 'No saved game.', 'Kein Spielstand vorhanden.', 'No hay partida guardada.', 'Aucune sauvegarde.', 'Nessun salvataggio.', 'Nenhum jogo salvo.', 'Brak zapisanej gry.', 'Нет сохранённой игры.', '没有存档。'],
+downloadStarted: ['Pokrenuto preuzimanje: {0}', 'Download started: {0}', 'Download gestartet: {0}', 'Descarga iniciada: {0}', 'Téléchargement lancé : {0}', 'Download avviato: {0}', 'Download iniciado: {0}', 'Rozpoczęto pobieranie: {0}', 'Загрузка начата: {0}', '开始下载：{0}'],
+badSave: ['Datoteka nije ispravan NEON CRYPT save.', 'Not a valid NEON CRYPT save file.', 'Kein gültiger NEON-CRYPT-Spielstand.', 'El archivo no es una partida válida de NEON CRYPT.', 'Ce n’est pas une sauvegarde NEON CRYPT valide.', 'Il file non è un salvataggio NEON CRYPT valido.', 'O arquivo não é um save válido de NEON CRYPT.', 'To nie jest prawidłowy zapis NEON CRYPT.', 'Это не файл сохранения NEON CRYPT.', '不是有效的 NEON CRYPT 存档。'],
+loaded: ['Save je učitan (kat {0}). Pritisni NASTAVI.', 'Save loaded (floor {0}). Press CONTINUE.', 'Spielstand geladen (Ebene {0}). Drücke FORTSETZEN.', 'Partida cargada (piso {0}). Pulsa CONTINUAR.', 'Sauvegarde chargée (étage {0}). Appuie sur CONTINUER.', 'Salvataggio caricato (piano {0}). Premi CONTINUA.', 'Save carregado (andar {0}). Toque em CONTINUAR.', 'Wczytano zapis (piętro {0}). Naciśnij KONTYNUUJ.', 'Сохранение загружено (этаж {0}). Нажми ПРОДОЛЖИТЬ.', '存档已载入（第 {0} 层）。请点击“继续”。'],
+importWarn: ['Uvoz će prepisati trenutni spremljeni run.', 'Importing will overwrite your current saved run.', 'Der Import überschreibt deinen aktuellen Spielstand.', 'La importación sobrescribirá tu partida guardada.', 'L’import écrasera ta sauvegarde actuelle.', 'L’importazione sovrascriverà il salvataggio attuale.', 'A importação substituirá o jogo salvo atual.', 'Import nadpisze obecny zapis.', 'Импорт перезапишет текущее сохранение.', '导入将覆盖当前存档。'],
+newWarn: ['Spremljeni run bit će obrisan.', 'Your saved run will be deleted.', 'Dein gespeicherter Run wird gelöscht.', 'Se borrará tu partida guardada.', 'Ta partie sauvegardée sera supprimée.', 'La partita salvata verrà eliminata.', 'Seu jogo salvo será apagado.', 'Zapisana gra zostanie usunięta.', 'Сохранённый забег будет удалён.', '当前存档将被删除。'],
+noStorage: ['Preglednik ne dopušta trajno spremanje. Izvezi save.', 'Your browser blocks permanent saving. Export your save.', 'Dein Browser erlaubt kein dauerhaftes Speichern. Exportiere den Spielstand.', 'El navegador no permite guardar de forma permanente. Exporta la partida.', 'Le navigateur bloque la sauvegarde permanente. Exporte-la.', 'Il browser non consente il salvataggio permanente. Esportalo.', 'O navegador não permite salvar permanentemente. Exporte o save.', 'Przeglądarka blokuje trwały zapis. Wyeksportuj go.', 'Браузер не разрешает постоянное сохранение. Экспортируй его.', '浏览器不允许永久保存，请导出存档。'],
+saved: ['Igra je spremljena.', 'Game saved.', 'Spiel gespeichert.', 'Partida guardada.', 'Partie sauvegardée.', 'Partita salvata.', 'Jogo salvo.', 'Gra zapisana.', 'Игра сохранена.', '游戏已保存。'],
+memoryOnly: ['Save postoji samo dok je igra otvorena. Izvezi ga!', 'The save only lasts while the game is open. Export it!', 'Der Spielstand bleibt nur, solange das Spiel offen ist. Exportiere ihn!', 'La partida solo existe mientras el juego esté abierto. ¡Expórtala!', 'La sauvegarde ne dure que tant que le jeu est ouvert. Exporte-la !', 'Il salvataggio esiste solo finché il gioco è aperto. Esportalo!', 'O save só existe enquanto o jogo estiver aberto. Exporte!', 'Zapis istnieje tylko, gdy gra jest otwarta. Wyeksportuj go!', 'Сохранение есть только пока игра открыта. Экспортируй его!', '存档仅在游戏打开期间保留，请立即导出！'],
+readFail: ['Datoteku nije moguće pročitati.', 'Could not read the file.', 'Datei konnte nicht gelesen werden.', 'No se pudo leer el archivo.', 'Impossible de lire le fichier.', 'Impossibile leggere il file.', 'Não foi possível ler o arquivo.', 'Nie można odczytać pliku.', 'Не удалось прочитать файл.', '无法读取文件。'],
+r0: ['Obično', 'Common', 'Gewöhnlich', 'Común', 'Commun', 'Comune', 'Comum', 'Zwykła', 'Обычное', '普通'],
+r1: ['Neuobičajeno', 'Uncommon', 'Ungewöhnlich', 'Poco común', 'Peu commun', 'Non comune', 'Incomum', 'Niezwykła', 'Необычное', '优秀'],
+r2: ['Rijetko', 'Rare', 'Selten', 'Rara', 'Rare', 'Raro', 'Raro', 'Rzadka', 'Редкое', '稀有'],
+r3: ['Epsko', 'Epic', 'Episch', 'Épica', 'Épique', 'Epico', 'Épico', 'Epicka', 'Эпическое', '史诗'],
+r4: ['Legendarno', 'Legendary', 'Legendär', 'Legendaria', 'Légendaire', 'Leggendario', 'Lendário', 'Legendarna', 'Легендарное', '传说'],
+p_multi: ['+1 dodatni projektil, val, zraka ili munja po napadu', '+1 extra projectile, wave, beam or bolt per attack', '+1 zusätzliches Projektil, Welle, Strahl oder Blitz pro Angriff', '+1 proyectil, onda, rayo o descarga extra por ataque', '+1 projectile, vague, rayon ou éclair par attaque', '+1 proiettile, onda, raggio o fulmine per attacco', '+1 projétil, onda, feixe ou raio extra por ataque', '+1 dodatkowy pocisk, fala, wiązka lub piorun na atak', '+1 снаряд, волна, луч или молния за атаку', '每次攻击额外 +1 个弹体、剑气、光束或闪电'],
+p_rico: ['+2 odbijanja metaka (Tesla: +1 skok, Railgun: +1 odbijanje)', '+2 bullet bounces (Tesla: +1 jump, Railgun: +1 bounce)', '+2 Abpraller (Tesla: +1 Sprung, Railgun: +1 Abpraller)', '+2 rebotes de bala (Tesla: +1 salto, Railgun: +1 rebote)', '+2 rebonds (Tesla : +1 saut, Railgun : +1 rebond)', '+2 rimbalzi (Tesla: +1 salto, Railgun: +1 rimbalzo)', '+2 ricochetes (Tesla: +1 salto, Railgun: +1 ricochete)', '+2 odbicia pocisków (Tesla: +1 skok, Railgun: +1 odbicie)', '+2 отскока пуль (Tesla: +1 прыжок, Railgun: +1 отскок)', '子弹弹射 +2（Tesla：跳跃 +1，Railgun：反射 +1）'],
+p_vamp: ['Svakih 8 ubojstava vraća +1 HP po razini perka', 'Every 8 kills restore +1 HP per perk rank', 'Alle 8 Kills +1 HP pro Perk-Stufe', 'Cada 8 bajas recuperas +1 HP por rango', 'Toutes les 8 éliminations : +1 HP par rang', 'Ogni 8 uccisioni recuperi +1 HP per grado', 'A cada 8 abates, +1 HP por nível da vantagem', 'Co 8 zabójstw +1 HP za każdy poziom perka', 'Каждые 8 убийств: +1 HP за ранг перка', '每击杀 8 个敌人，按强化等级每级恢复 1 HP'],
+p_frost: ['Napadi usporavaju kretanje i napade neprijatelja', 'Attacks slow enemy movement and attacks', 'Angriffe verlangsamen Bewegung und Angriffe der Gegner', 'Tus ataques ralentizan el movimiento y los ataques enemigos', 'Les attaques ralentissent les déplacements et attaques ennemis', 'Gli attacchi rallentano movimenti e attacchi nemici', 'Ataques deixam o movimento e os golpes inimigos mais lentos', 'Ataki spowalniają ruch i ataki wrogów', 'Атаки замедляют движение и атаки врагов', '攻击会降低敌人的移动和攻击速度'],
+p_swift: ['+15% brzine kretanja i -20% Dash cooldowna', '+15% movement speed and -20% Dash cooldown', '+15 % Lauftempo und -20 % Dash-Abklingzeit', '+15 % de velocidad y -20 % de recarga del dash', '+15 % de vitesse et -20 % de recharge du dash', '+15% velocità e -20% ricarica del dash', '+15% de velocidade e -20% de recarga do dash', '+15% szybkości ruchu i -20% odnowienia dasha', '+15% скорости и -20% перезарядки рывка', '移动速度 +15%，冲刺冷却 -20%'],
+p_haste: ['+20% brzine napada', '+20% attack speed', '+20 % Angriffstempo', '+20 % de velocidad de ataque', '+20 % de vitesse d’attaque', '+20% velocità d’attacco', '+20% de velocidade de ataque', '+20% szybkości ataku', '+20% скорости атаки', '攻击速度 +20%'],
+p_hp: ['+2 maksimalnog HP-a i liječenje 2 HP', '+2 max HP and heal 2 HP', '+2 max. HP und 2 HP Heilung', '+2 HP máximo y cura 2 HP', '+2 HP max et soigne 2 HP', '+2 HP massimi e cura 2 HP', '+2 HP máximo e cura 2 HP', '+2 maks. HP i leczenie 2 HP', '+2 к макс. HP и лечение 2 HP', '最大 HP +2，并恢复 2 HP'],
+p_boom: ['Poraženi neprijatelji mogu eksplodirati', 'Defeated enemies may explode', 'Besiegte Gegner können explodieren', 'Los enemigos derrotados pueden explotar', 'Les ennemis vaincus peuvent exploser', 'I nemici sconfitti possono esplodere', 'Inimigos derrotados podem explodir', 'Pokonani wrogowie mogą wybuchnąć', 'Побеждённые враги могут взрываться', '被击败的敌人可能爆炸'],
+floorN: ['KAT {0}', 'FLOOR {0}', 'EBENE {0}', 'PISO {0}', 'ÉTAGE {0}', 'PIANO {0}', 'ANDAR {0}', 'PIĘTRO {0}', 'ЭТАЖ {0}', '第 {0} 层'],
+hpFull: ['HP PUN', 'HP FULL', 'HP VOLL', 'HP LLENO', 'HP PLEINS', 'HP PIENI', 'HP CHEIO', 'PEŁNE HP', 'HP ПОЛНОЕ', 'HP 已满'],
+stored: ['Spremljeno: {0}', 'Stored: {0}', 'Verstaut: {0}', 'Guardada: {0}', 'Rangé : {0}', 'Riposta: {0}', 'Guardada: {0}', 'Schowano: {0}', 'Убрано: {0}', '已收入：{0}'],
+cleared: ['SOBA OČIŠĆENA', 'ROOM CLEARED', 'RAUM GESÄUBERT', 'SALA DESPEJADA', 'SALLE NETTOYÉE', 'STANZA RIPULITA', 'SALA LIMPA', 'POKÓJ CZYSTY', 'КОМНАТА ЗАЧИЩЕНА', '房间已清理'],
+soldOut: ['RASPRODANO', 'SOLD OUT', 'AUSVERKAUFT', 'AGOTADO', 'ÉPUISÉ', 'ESAURITO', 'ESGOTADO', 'WYPRZEDANE', 'РАСПРОДАНО', '已售罄'],
+upgraded: ['NADOGRADNJA: Lv {0}', 'UPGRADE: Lv {0}', 'UPGRADE: Lv {0}', 'MEJORA: Lv {0}', 'AMÉLIORATION : Lv {0}', 'POTENZIAMENTO: Lv {0}', 'MELHORIA: Lv {0}', 'ULEPSZENIE: Lv {0}', 'УЛУЧШЕНИЕ: Lv {0}', '升级：Lv {0}'],
+freePerk: ['BESPLATAN PERK!', 'FREE PERK!', 'GRATIS-PERK!', '¡VENTAJA GRATIS!', 'ATOUT GRATUIT !', 'POTENZIAMENTO GRATIS!', 'VANTAGEM GRÁTIS!', 'DARMOWY PERK!', 'БЕСПЛАТНЫЙ ПЕРК!', '免费强化！'],
+noGold: ['Nedovoljno zlata', 'Not enough gold', 'Nicht genug Gold', 'Oro insuficiente', 'Pas assez d’or', 'Oro insufficiente', 'Ouro insuficiente', 'Za mało złota', 'Не хватает золота', '金币不足'],
+safeZone: ['SIGURNA ZONA', 'SAFE ZONE', 'SICHERE ZONE', 'ZONA SEGURA', 'ZONE SÛRE', 'ZONA SICURA', 'ZONA SEGURA', 'BEZPIECZNA STREFA', 'БЕЗОПАСНАЯ ЗОНА', '安全区'],
+explore: ['Prođi kroz vrata za istraživanje', 'Walk through a door to explore', 'Geh durch eine Tür, um zu erkunden', 'Cruza una puerta para explorar', 'Franchis une porte pour explorer', 'Attraversa una porta per esplorare', 'Passe por uma porta para explorar', 'Przejdź przez drzwi, by zwiedzać', 'Пройди в дверь, чтобы исследовать', '穿过门开始探索'],
+chestOpen: ['OTVORENO', 'OPENED', 'GEÖFFNET', 'ABIERTO', 'OUVERT', 'APERTO', 'ABERTO', 'OTWARTA', 'ОТКРЫТО', '已打开'],
+chest: ['ŠKRINJA BLAGA', 'TREASURE CHEST', 'SCHATZTRUHE', 'COFRE DEL TESORO', 'COFFRE AU TRÉSOR', 'SCRIGNO DEL TESORO', 'BAÚ DO TESOURO', 'SKRZYNIA SKARBÓW', 'СУНДУК', '宝箱'],
+shopTitle: ['KOVAČNICA I TRGOVINA', 'FORGE AND SHOP', 'SCHMIEDE & LADEN', 'FORJA Y TIENDA', 'FORGE ET BOUTIQUE', 'FUCINA E NEGOZIO', 'FORJA E LOJA', 'KUŹNIA I SKLEP', 'КУЗНИЦА И МАГАЗИН', '锻造与商店'],
+shopHint: ['Stani na postolje 1 s za kupnju', 'Stand on a pedestal for 1 s to buy', '1 s auf dem Podest stehen zum Kaufen', 'Quédate 1 s en un pedestal para comprar', 'Reste 1 s sur un socle pour acheter', 'Resta 1 s sul piedistallo per comprare', 'Fique 1 s no pedestal para comprar', 'Stój 1 s na postumencie, by kupić', 'Постой 1 с на постаменте для покупки', '在底座上停留 1 秒即可购买'],
+heal: ['Liječenje', 'Healing', 'Heilung', 'Curación', 'Soin', 'Cura', 'Cura', 'Leczenie', 'Лечение', '治疗'],
+forge: ['Nadogradnja', 'Upgrade', 'Upgrade', 'Mejora', 'Amélioration', 'Potenzia', 'Melhoria', 'Ulepszenie', 'Улучшение', '强化武器'],
+weaponUp: ['Oružje +1 Lv', 'Weapon +1 Lv', 'Waffe +1 Lv', 'Arma +1 Lv', 'Arme +1 Lv', 'Arma +1 Lv', 'Arma +1 Lv', 'Broń +1 Lv', 'Оружие +1 Lv', '武器 +1 Lv'],
+random: ['Nasumični', 'Random', 'Zufällig', 'Aleatoria', 'Aléatoire', 'Casuale', 'Aleatória', 'Losowy', 'Случайный', '随机'],
+portal: ['PORTAL → KAT {0}', 'PORTAL → FLOOR {0}', 'PORTAL → EBENE {0}', 'PORTAL → PISO {0}', 'PORTAIL → ÉTAGE {0}', 'PORTALE → PIANO {0}', 'PORTAL → ANDAR {0}', 'PORTAL → PIĘTRO {0}', 'ПОРТАЛ → ЭТАЖ {0}', '传送门 → 第 {0} 层'],
+dupe: ['Duplikat: +1 Lv', 'Duplicate: +1 Lv', 'Duplikat: +1 Lv', 'Duplicada: +1 Lv', 'Doublon : +1 Lv', 'Doppione: +1 Lv', 'Duplicata: +1 Lv', 'Duplikat: +1 Lv', 'Дубликат: +1 Lv', '重复武器：+1 Lv'],
+w_plasma: ['Projektili: {0}', 'Projectiles: {0}', 'Projektile: {0}', 'Proyectiles: {0}', 'Projectiles : {0}', 'Proiettili: {0}', 'Projéteis: {0}', 'Pociski: {0}', 'Снаряды: {0}', '弹体：{0}'],
+w_scatter: ['Kugle: {0} + odbacivanje', 'Pellets: {0} + knockback', 'Kugeln: {0} + Rückstoß', 'Perdigones: {0} + empuje', 'Plombs : {0} + recul', 'Pallini: {0} + spinta', 'Balins: {0} + empurrão', 'Śrut: {0} + odrzut', 'Дробь: {0} + отброс', '弹丸：{0} + 击退'],
+w_katana: ['Siječe metke', 'Cuts bullets', 'Zerschneidet Kugeln', 'Corta balas', 'Tranche les balles', 'Taglia i proiettili', 'Corta balas', 'Tnie pociski', 'Рубит пули', '可斩断子弹'],
+wave: [' + val', ' + wave', ' + Welle', ' + onda', ' + vague', ' + onda', ' + onda', ' + fala', ' + волна', ' + 剑气'],
+w_tesla: ['Lančani skokovi: {0}', 'Chain jumps: {0}', 'Kettensprünge: {0}', 'Saltos en cadena: {0}', 'Rebonds en chaîne : {0}', 'Salti a catena: {0}', 'Saltos em cadeia: {0}', 'Skoki łańcucha: {0}', 'Прыжки цепи: {0}', '连锁跳跃：{0}'],
+w_rail: ['Probija sve', 'Pierces everything', 'Durchschlägt alles', 'Lo atraviesa todo', 'Transperce tout', 'Perfora tutto', 'Atravessa tudo', 'Przebija wszystko', 'Пробивает всех', '贯穿一切'],
+w_rocket: ['Eksplozija', 'Explosion', 'Explosion', 'Explosión', 'Explosion', 'Esplosione', 'Explosão', 'Eksplozja', 'Взрыв', '爆炸'],
+w_flame: ['Pali metu', 'Burns targets', 'Setzt in Brand', 'Quema al objetivo', 'Enflamme la cible', 'Brucia il bersaglio', 'Queima o alvo', 'Podpala cel', 'Поджигает цель', '点燃目标'],
+w_gravity: ['Privlači i implodira', 'Pulls and implodes', 'Zieht an und implodiert', 'Atrae e implosiona', 'Attire puis implose', 'Attira e implode', 'Puxa e implode', 'Przyciąga i imploduje', 'Притягивает и взрывается', '吸引并内爆'],
+now: ['SADA', 'NOW', 'JETZT', 'ACTUAL', 'ACTUEL', 'ORA', 'ATUAL', 'TERAZ', 'СЕЙЧАС', '当前'],
+next: ['NOVO', 'NEW', 'NEU', 'NUEVA', 'NOUVEAU', 'NUOVA', 'NOVA', 'NOWA', 'НОВОЕ', '新'],
+nowLine: ['Sada: {0}', 'Now: {0}', 'Jetzt: {0}', 'Actual: {0}', 'Actuel : {0}', 'Ora: {0}', 'Atual: {0}', 'Teraz: {0}', 'Сейчас: {0}', '当前：{0}'],
+activeLine: ['Aktivno: {0}', 'Active: {0}', 'Aktiv: {0}', 'Activa: {0}', 'Active : {0}', 'Attiva: {0}', 'Ativa: {0}', 'Aktywna: {0}', 'Активное: {0}', '当前武器：{0}'],
+statDmg: ['Šteta/napad', 'Damage/hit', 'Schaden/Angriff', 'Daño/ataque', 'Dégâts/attaque', 'Danni/attacco', 'Dano/ataque', 'Obr./atak', 'Урон/атака', '单次伤害'],
+statRate: ['Napada/s', 'Attacks/s', 'Angriffe/s', 'Ataques/s', 'Attaques/s', 'Attacchi/s', 'Ataques/s', 'Ataki/s', 'Атак/с', '攻击/秒'],
+statRange: ['Domet', 'Range', 'Reichweite', 'Alcance', 'Portée', 'Gittata', 'Alcance', 'Zasięg', 'Дальность', '射程'],
+upBtn: ['⬆ NADOGRADI +1 Lv', '⬆ UPGRADE +1 Lv', '⬆ UPGRADE +1 Lv', '⬆ MEJORAR +1 Lv', '⬆ AMÉLIORER +1 Lv', '⬆ POTENZIA +1 Lv', '⬆ MELHORAR +1 Lv', '⬆ ULEPSZ +1 Lv', '⬆ УЛУЧШИТЬ +1 Lv', '⬆ 升级 +1 Lv'],
+takeBtn: ['＋ POKUPI', '＋ PICK UP', '＋ AUFHEBEN', '＋ RECOGER', '＋ RAMASSER', '＋ RACCOGLI', '＋ PEGAR', '＋ PODNIEŚ', '＋ ПОДОБРАТЬ', '＋ 拾取'],
+swapBtn: ['⇄ ZAMIJENI…', '⇄ SWAP…', '⇄ TAUSCHEN…', '⇄ CAMBIAR…', '⇄ ÉCHANGER…', '⇄ SCAMBIA…', '⇄ TROCAR…', '⇄ ZAMIEŃ…', '⇄ ЗАМЕНИТЬ…', '⇄ 替换…'],
+empty: ['prazno', 'empty', 'leer', 'vacío', 'vide', 'vuoto', 'vazio', 'pusty', 'пусто', '空'],
+move: ['KRETANJE', 'MOVE', 'BEWEGEN', 'MOVER', 'BOUGER', 'MUOVI', 'MOVER', 'RUCH', 'ДВИЖЕНИЕ', '移动']
+};
+function detectLang() {
+  for (const l of navigator.languages || [navigator.language || '']) {
+    const code = String(l).slice(0, 2).toLowerCase();
+    if (Object.hasOwn(LANGS, code)) return code;
+  }
+  return 'en';
+}
+let lang = 'en';
+function t(key, ...args) {
+  return TR[key][LANG_IDS.indexOf(lang)].replace(/\{(\d)\}/g, (m, i) => args[i]);
+}
 
 /* ---------- Zvuk ---------- */
 const Sound = {
@@ -105,7 +311,6 @@ const Sound = {
   setMuted(m) {
     this.muted = m;
     if (this.master) this.master.gain.value = m ? 0 : 0.5;
-    $('mute').textContent = m ? '🔇' : '🔊';
   },
   tone(f0, f1, dur, type, vol, delay = 0) {
     const c = this.ctx, t = c.currentTime + delay;
@@ -136,6 +341,10 @@ const Sound = {
     if (now - (this.last[name] || -1) < 0.045) return;
     this.last[name] = now;
     switch (name) {
+      case 'rail': this.tone(2200, 120, 0.22, 'sawtooth', 0.12); this.noise(0.12, 0.15, 7000, 1000); break;
+      case 'rocket': this.noise(0.3, 0.18, 900, 200); this.tone(130, 70, 0.2, 'square', 0.1); break;
+      case 'flame': this.noise(0.12, 0.07, 1400, 400); break;
+      case 'gravity': this.tone(90, 420, 0.45, 'sine', 0.2); break;
       case 'plasma': this.tone(880, 260, 0.09, 'square', 0.07); break;
       case 'scatter': this.noise(0.16, 0.25, 3000, 300); this.tone(180, 60, 0.12, 'sawtooth', 0.12); break;
       case 'katana': this.noise(0.13, 0.17, 6000, 900); this.tone(520, 1100, 0.08, 'triangle', 0.07); break;
@@ -157,30 +366,41 @@ const Sound = {
 };
 
 /* ---------- Podaci o oružjima i perkovima ---------- */
+const MAXLV = 50, SLOTS = 5;
 const WEAPONS = {
   plasma: { name: 'Plasma Blaster', color: '#2ff6ff' },
   scatter: { name: 'Scattergun', color: '#ffb13b' },
   katana: { name: 'Cyber Katana', color: '#ff4fd8' },
-  tesla: { name: 'Tesla Staff', color: '#8ea2ff' }
+  tesla: { name: 'Tesla Staff', color: '#8ea2ff' },
+  rail: { name: 'Railgun', color: '#7dff6a' },
+  rocket: { name: 'Rocket Launcher', color: '#ff6347' },
+  flame: { name: 'Flamethrower', color: '#ff8c1a' },
+  gravity: { name: 'Gravity Cannon', color: '#b07cff' }
 };
+const dmgScale = L => 1 + 0.07 * (L - 1);
+const cdScale = L => Math.max(0.7, 1 - 0.008 * (L - 1));
 function wstats(type, L) {
-  const k = L - 1;
-  if (type === 'plasma') return { dmg: 11 * (1 + 0.15 * k), cd: 0.36 * (1 - 0.04 * k), speed: 520 + 12 * k, range: 380 + 6 * k, count: 1 + (L >= 4 ? 1 : 0) + (L >= 8 ? 1 : 0) };
-  if (type === 'scatter') return { dmg: 6.5 * (1 + 0.12 * k), cd: 0.85 * (1 - 0.035 * k), speed: 470, range: 175 + 11 * k, count: 5 + Math.floor(k / 2), kb: 260 + 16 * k };
-  if (type === 'katana') return { dmg: 26 * (1 + 0.15 * k), cd: 0.52 * (1 - 0.035 * k), range: 84 + 3.5 * k, arc: Math.min(210, 115 + 11 * k) * Math.PI / 180, wave: L >= 4, waveRange: 150 + 18 * k };
-  return { dmg: 13 * (1 + 0.14 * k), cd: 0.6 * (1 - 0.035 * k), range: 270 + 7 * k, jumps: 2 + Math.floor(k / 2), jumpRange: 110 + 10 * k };
+  const k = L - 1, m = dmgScale(L), f = cdScale(L), up = n => Math.min(k, n);
+  if (type === 'plasma') return { dmg: 11 * m, cd: 0.36 * f, speed: 520 + 6 * up(25), range: 380 + 4 * up(20), count: 1 + (L >= 4 ? 1 : 0) + (L >= 8 ? 1 : 0) };
+  if (type === 'scatter') return { dmg: 6.5 * m, cd: 0.85 * f, speed: 470, range: 175 + 8 * up(15), count: Math.min(9, 5 + Math.floor(k / 3)), kb: 260 + 12 * up(15) };
+  if (type === 'katana') return { dmg: 26 * m, cd: 0.52 * f, range: 84 + 3 * up(14), arc: Math.min(210, 115 + 11 * k) * Math.PI / 180, wave: L >= 4, waveRange: 150 + 14 * up(14) };
+  if (type === 'tesla') return { dmg: 13 * m, cd: 0.6 * f, range: 270 + 5 * up(15), jumps: 2 + Math.min(4, Math.floor(k / 4)), jumpRange: 110 + 6 * up(12) };
+  if (type === 'rail') return { dmg: 36 * m, cd: 1.05 * f, range: 460 + 6 * up(20), width: 5 + 0.25 * up(20) };
+  if (type === 'rocket') return { dmg: 30 * m, cd: 1.05 * f, speed: 340, range: 400, radius: 55 + 1.5 * up(20) };
+  if (type === 'flame') return { dmg: 3.4 * m, cd: 0.09 * f, speed: 300, range: 125 + 4 * up(15) };
+  return { dmg: 34 * m, cd: 1.5 * f, speed: 220, range: 260 + 4 * up(15), radius: 95 + 2 * up(20) };
 }
-const rarityOf = L => L >= 9 ? ['Legendarno', '#ffb300'] : L >= 7 ? ['Epsko', '#c05cff'] : L >= 5 ? ['Rijetko', '#3d9bff'] : L >= 3 ? ['Neuobičajeno', '#43e86b'] : ['Obično', '#c8d3e0'];
+const rarityOf = L => L >= 40 ? [t('r4'), '#ffb300'] : L >= 30 ? [t('r3'), '#c05cff'] : L >= 20 ? [t('r2'), '#3d9bff'] : L >= 10 ? [t('r1'), '#43e86b'] : [t('r0'), '#c8d3e0'];
 
 const PERKS = [
-  { id: 'multi', name: 'Multishot', ic: '⁂', c: '#2ff6ff', max: 4, desc: '+1 dodatni projektil, val ili munja po napadu' },
-  { id: 'rico', name: 'Ricochet', ic: '↯', c: '#b6ff3b', max: 3, desc: 'Meci se 2 puta više odbijaju (Tesla: +1 skok)' },
-  { id: 'vamp', name: 'Vampirism', ic: '♥', c: '#ff3b6b', max: 3, desc: 'Svakih 8 ubojstava vraća +1 HP po razini perka' },
-  { id: 'frost', name: 'Frost Rounds', ic: '❄', c: '#8fd8ff', max: 3, desc: 'Napadi usporavaju kretanje i napade neprijatelja' },
-  { id: 'swift', name: 'Swiftness', ic: '»', c: '#ffe94a', max: 4, desc: '+15% brzine kretanja i -20% Dash cooldowna' },
-  { id: 'haste', name: 'Attack Speed', ic: '⚡', c: '#ff9d2e', max: 99, desc: '+20% brzine napada' },
-  { id: 'hp', name: 'Max HP Up', ic: '✚', c: '#4dff88', max: 99, desc: '+2 maksimalnog HP-a i liječenje 2 HP' },
-  { id: 'boom', name: 'Explosion on Kill', ic: '✹', c: '#ff6a2b', max: 99, desc: 'Poraženi neprijatelji mogu eksplodirati' }
+  { id: 'multi', name: 'Multishot', ic: '⁂', c: '#2ff6ff', max: 4 },
+  { id: 'rico', name: 'Ricochet', ic: '↯', c: '#b6ff3b', max: 3 },
+  { id: 'vamp', name: 'Vampirism', ic: '♥', c: '#ff3b6b', max: 3 },
+  { id: 'frost', name: 'Frost Rounds', ic: '❄', c: '#8fd8ff', max: 3 },
+  { id: 'swift', name: 'Swiftness', ic: '»', c: '#ffe94a', max: 4 },
+  { id: 'haste', name: 'Attack Speed', ic: '⚡', c: '#ff9d2e', max: 99 },
+  { id: 'hp', name: 'Max HP Up', ic: '✚', c: '#4dff88', max: 99 },
+  { id: 'boom', name: 'Explosion on Kill', ic: '✹', c: '#ff6a2b', max: 99 }
 ];
 const perkLv = id => G.player.perks[id] || 0;
 function applyPerk(id) {
@@ -200,11 +420,11 @@ function newGame() {
     pendingLevels: 0, nearWeapon: null,
     player: {
       x: RW / 2, y: RH / 2, r: PR, hp: 10, maxHp: 10, gold: 0, xp: 0, level: 1, xpNeed: 18,
-      weapon: { type: 'plasma', level: 1 }, atkCd: 0.2, face: -Math.PI / 2, aim: -Math.PI / 2,
+      weapon: { type: 'plasma', level: 1 }, bag: Array(SLOTS).fill(null), atkCd: 0.2, face: -Math.PI / 2, aim: -Math.PI / 2,
       dashT: 0, dashCd: 0, dashDx: 0, dashDy: 0, inv: 0, hurtFlash: 0, perks: {}, vampCount: 0, ghostT: 0
     },
     rooms: [], room: null,
-    eb: [], pb: [], parts: [], texts: [], fx: [], ghosts: [], blasts: [],
+    eb: [], pb: [], parts: [], texts: [], fx: [], ghosts: [], blasts: [], wells: [],
     flow: null, flowT: 0, swings: []
   };
   startFloor();
@@ -294,13 +514,14 @@ function startFloor() {
   const p = G.player;
   p.x = RW / 2; p.y = RH / 2; p.dashT = 0;
   enterRoom(G.rooms[0], null);
-  G.banner = { text: 'KAT ' + G.floor, t: 2 };
+  G.banner = { text: t('floorN', G.floor), t: 2 };
+  saveGame();
 }
 
 function enterRoom(room, fromDir) {
   const p = G.player;
   G.room = room;
-  G.eb = []; G.pb = []; G.parts = []; G.texts = []; G.fx = []; G.ghosts = []; G.blasts = []; G.swings = [];
+  G.eb = []; G.pb = []; G.parts = []; G.texts = []; G.fx = []; G.ghosts = []; G.blasts = []; G.swings = []; G.wells = [];
   G.flow = null; G.flowT = 0; G.fade = 0.25; G.nearWeapon = null;
   if (fromDir) {
     const inset = WT + PR + 16;
@@ -318,11 +539,17 @@ function enterRoom(room, fromDir) {
     if (room.type === 'boss') spawnBoss(room);
     Sound.play('lock');
   }
+  if (fromDir) saveGame();
 }
 
 /* ---------- Neprijatelji ---------- */
-const hpMul = () => 1 + 0.3 * (G.floor - 1);
-const dmgOf = base => Math.max(1, Math.round(base * (1 + 0.2 * (G.floor - 1))));
+const ownedWeapons = () => [G.player.weapon, ...G.player.bag].filter(Boolean);
+const bestLevel = () => Math.max(...ownedWeapons().map(w => w.level));
+const weaponPower = L => dmgScale(L) / cdScale(L);
+// HP raste po katu, ali nikad više od 1.8x snage najboljeg oružja
+const hpMul = () => Math.min(1 + 0.09 * (G.floor - 1), 1.8 * weaponPower(bestLevel()));
+const dmgOf = base => Math.max(1, Math.round(Math.min(base * (1 + 0.07 * (G.floor - 1)), Math.max(base, G.player.maxHp * (base > 1 ? 0.3 : 0.2)))));
+const shotFloor = () => Math.min(G.floor, 12);
 const ETYPES = {
   rusher: { hp: 32, r: 13, speed: 118, color: '#ff3355', xp: 4, gold: 2 },
   blaster: { hp: 30, r: 13, speed: 78, color: '#b755ff', xp: 5, gold: 3 },
@@ -489,7 +716,7 @@ function hurtPlayer(dmg) {
   Sound.play('hurt');
   burst(p.x, p.y, '#ff2a4d', 18, 190);
   floatText(p.x, p.y - 20, '-' + dmg, '#ff4466', 18);
-  if (p.hp <= 0) { G.deadT = 1.1; burst(p.x, p.y, '#2ff6ff', 60, 280); shake(14); }
+  if (p.hp <= 0) { deleteSave(); G.deadT = 1.1; burst(p.x, p.y, '#2ff6ff', 60, 280); shake(14); }
   return true;
 }
 const hittable = e => !e.dead && e.spawn <= 0 && e.state !== 'dying';
@@ -498,13 +725,16 @@ function damageEnemy(e, dmg, opts = {}) {
   e.hp -= dmg;
   e.flash = 0.09;
   if (opts.frost && perkLv('frost')) e.slow = 2;
+  if (opts.burn) { e.burn = 1.5; e.burnDps = Math.max(e.burnDps || 0, opts.burn); }
   if (opts.kx !== undefined) {
     const m = e.type === 'boss' || e.type === 'turret' ? 0 : 1;
     e.kx += opts.kx * m; e.ky += opts.ky * m;
   }
-  burst(e.x, e.y, e.color, 4, 120);
-  floatText(e.x + rand(-8, 8), e.y - e.r - 4, '' + Math.round(dmg), '#fff', 11, 0.5);
-  Sound.play('hit');
+  if (!opts.quiet) {
+    burst(e.x, e.y, e.color, 4, 120);
+    floatText(e.x + rand(-8, 8), e.y - e.r - 4, '' + Math.round(dmg), '#fff', 11, 0.5);
+    Sound.play('hit');
+  }
   if (e.hp <= 0) {
     if (e.type === 'bomber') { e.hp = 0; e.state = 'dying'; e.fuse = 0.75; }
     else killEnemy(e);
@@ -524,7 +754,7 @@ function killEnemy(e) {
       p.vampCount = 0;
       const h = Math.min(perkLv('vamp'), p.maxHp - p.hp);
       p.hp += h;
-      floatText(p.x, p.y - 26, h ? '♥ +' + h + ' HP' : '♥ HP pun', '#ff5c85', 15);
+      floatText(p.x, p.y - 26, h ? '♥ +' + h + ' HP' : '♥ ' + t('hpFull'), '#ff5c85', 15);
     }
   }
   const bl = perkLv('boom');
@@ -550,7 +780,7 @@ function explode(b) {
   for (const e of G.room.enemies) {
     if (hittable(e) && dist(b, e) < b.r + e.r) {
       const a = Math.atan2(e.y - b.y, e.x - b.x);
-      damageEnemy(e, b.enemyDmg, { kx: Math.cos(a) * 220, ky: Math.sin(a) * 220 });
+      damageEnemy(e, b.enemyDmg, { frost: b.frost, kx: Math.cos(a) * 220, ky: Math.sin(a) * 220 });
     }
   }
 }
@@ -580,25 +810,54 @@ function collect(l) {
   }
 }
 function rollWeapon(bonus) {
-  const cur = G.player.weapon;
-  const type = pick(Object.keys(WEAPONS).filter(t => t !== cur.type));
-  const level = clamp(Math.max(cur.level - 1, G.floor) + randInt(0, 1) + bonus, 1, 10);
+  const owned = ownedWeapons().filter(w => w.level < MAXLV);
+  const type = owned.length && Math.random() < 0.35 ? pick(owned).type : pick(Object.keys(WEAPONS).filter(t => t !== G.player.weapon.type));
+  const level = clamp(Math.max(bestLevel() - 2, Math.ceil(G.floor * 0.7)) + randInt(0, 1) + bonus, 1, MAXLV);
   return { type, level };
 }
 function dropWeapon(room, x, y, weapon) {
   room.drops.push({ x, y, weapon, age: 0 });
 }
-function swapWeapon() {
+const ownedOf = type => ownedWeapons().find(w => w.type === type);
+function pickupKind(d) {
+  const own = ownedOf(d.weapon.type);
+  if (own) return own.level >= MAXLV ? 'max' : 'upgrade';
+  return G.player.bag.includes(null) ? 'take' : 'full';
+}
+const removeDrop = d => { G.room.drops.splice(G.room.drops.indexOf(d), 1); G.nearWeapon = null; };
+function pickupWeapon() {
   const d = G && G.nearWeapon;
   if (mode !== 'play' || !d || G.player.hp <= 0) return;
-  const p = G.player, old = p.weapon;
-  p.weapon = d.weapon;
+  const p = G.player, kind = pickupKind(d), info = WEAPONS[d.weapon.type];
+  if (kind === 'max') return;
+  if (kind === 'full') { openChooser(d); return; }
+  if (kind === 'upgrade') {
+    const own = ownedOf(d.weapon.type);
+    own.level++;
+    floatText(p.x, p.y - 28, info.name + ' → Lv ' + own.level, info.color, 16, 1.6);
+  } else {
+    p.bag[p.bag.indexOf(null)] = d.weapon;
+    floatText(p.x, p.y - 28, t('stored', info.name), info.color, 15, 1.6);
+  }
+  removeDrop(d);
+  burst(p.x, p.y, info.color, 26, 200);
+  Sound.play('buy');
+  saveGame();
+}
+function replaceWeapon(d, slot) {
+  const p = G.player, old = slot < 0 ? p.weapon : p.bag[slot];
+  if (slot < 0) { p.weapon = d.weapon; p.atkCd = 0.25; } else p.bag[slot] = d.weapon;
   d.weapon = old;
   d.age = 0;
-  p.atkCd = 0.25;
-  burst(p.x, p.y, WEAPONS[p.weapon.type].color, 26, 200);
-  floatText(p.x, p.y - 28, WEAPONS[p.weapon.type].name + ' Lv ' + p.weapon.level, WEAPONS[p.weapon.type].color, 15, 1.4);
   Sound.play('buy');
+}
+function equipSlot(i) {
+  const p = G && G.player;
+  if (mode !== 'play' || !p || p.hp <= 0 || !p.bag[i]) return;
+  [p.weapon, p.bag[i]] = [p.bag[i], p.weapon];
+  p.atkCd = Math.max(p.atkCd, 0.25);
+  floatText(p.x, p.y - 28, WEAPONS[p.weapon.type].name + ' Lv ' + p.weapon.level, WEAPONS[p.weapon.type].color, 15, 1.2);
+  Sound.play('coin');
 }
 
 /* ---------- Napadi igrača ---------- */
@@ -620,16 +879,16 @@ function attack(target) {
   const p = G.player, w = p.weapon, s = wstats(w.type, w.level);
   const multi = perkLv('multi'), col = WEAPONS[w.type].color;
   const a = Math.atan2(target.y - p.y, target.x - p.x);
-  if (w.type === 'tesla' && dist(p, target) > s.range) return false;
+  if (['tesla', 'rail', 'flame', 'gravity'].includes(w.type) && dist(p, target) > s.range + target.r) return false;
   p.aim = a;
   if (w.type === 'plasma') {
     const n = s.count + multi;
     const c = w.level >= 9 ? '#fff36b' : w.level >= 6 ? '#7dffb0' : col;
-    for (let i = 0; i < n; i++) addBullet(a + (i - (n - 1) / 2) * 0.13, s.speed, s.range, s.dmg, 3.5 + w.level * 0.3, c);
+    for (let i = 0; i < n; i++) addBullet(a + (i - (n - 1) / 2) * 0.13, s.speed, s.range, s.dmg, 3.5 + Math.min(w.level, 10) * 0.3, c);
   } else if (w.type === 'scatter') {
     const n = s.count + multi, spread = 0.72 + multi * 0.07;
     const c = w.level >= 8 ? '#ff5b36' : col;
-    for (let i = 0; i < n; i++) addBullet(a + (i / (n - 1) - 0.5) * spread + rand(-0.03, 0.03), s.speed * rand(0.9, 1.08), s.range, s.dmg, 3 + w.level * 0.18, c, { kb: s.kb * 0.45 });
+    for (let i = 0; i < n; i++) addBullet(a + (i / (n - 1) - 0.5) * spread + rand(-0.03, 0.03), s.speed * rand(0.9, 1.08), s.range, s.dmg, 3 + Math.min(w.level, 12) * 0.18, c, { kb: s.kb * 0.45 });
     moveBody(p, -Math.cos(a) * 2, -Math.sin(a) * 2);
     shake(1.5);
   } else if (w.type === 'katana') {
@@ -643,9 +902,22 @@ function attack(target) {
     }
     cutBullets(sw);
     const waves = (s.wave ? 1 : 0) + multi;
-    for (let i = 0; i < waves; i++) addBullet(a + (i - (waves - 1) / 2) * 0.32, 390, s.waveRange, s.dmg * 0.5, 17 + w.level * 1.6, col, { wave: true, kb: 90 });
-  } else {
+    for (let i = 0; i < waves; i++) addBullet(a + (i - (waves - 1) / 2) * 0.32, 390, s.waveRange, s.dmg * 0.5, 17 + Math.min(w.level, 10) * 1.6, col, { wave: true, kb: 90 });
+  } else if (w.type === 'tesla') {
     teslaAttack(target, s, multi);
+  } else if (w.type === 'rail') {
+    for (let i = 0; i <= multi; i++) railBeam(a + (i - multi / 2) * 0.14, s);
+    shake(3);
+  } else if (w.type === 'rocket') {
+    for (let i = 0; i <= multi; i++) addBullet(a + (i - multi / 2) * 0.22, s.speed, s.range, s.dmg, 6, col, { rocket: s.radius, kb: 0 });
+  } else if (w.type === 'flame') {
+    for (let i = 0; i <= multi; i++) {
+      const fa = a + (i - multi / 2) * 0.3 + rand(-0.2, 0.2);
+      addBullet(fa, s.speed * rand(0.8, 1.1), s.range, s.dmg, rand(6, 10), pick(['#ff8c1a', '#ffc12e', '#ff4d1a']), { flame: true, wave: true, kb: 6 });
+    }
+  } else {
+    const reach = Math.min(s.range, dist(p, target));
+    for (let i = 0; i <= multi; i++) addBullet(a + (i - multi / 2) * 0.35, s.speed, reach, s.dmg, 10, col, { orb: s.radius, kb: 0 });
   }
   Sound.play(w.type);
   return true;
@@ -677,7 +949,7 @@ function teslaAttack(first, s, multi) {
     const chain = new Set();
     for (let j = 0; j <= jumps && target; j++) {
       chain.add(target); used.add(target);
-      G.fx.push({ kind: 'bolt', pts: boltPoints(from, target), t: 0.16, max: 0.16, w: 2 + G.player.weapon.level * 0.3, color: G.player.weapon.level >= 7 ? '#d69bff' : '#8ee8ff' });
+      G.fx.push({ kind: 'bolt', pts: boltPoints(from, target), t: 0.16, max: 0.16, w: 2 + Math.min(G.player.weapon.level, 10) * 0.3, color: G.player.weapon.level >= 7 ? '#d69bff' : '#8ee8ff' });
       const hitAt = { x: target.x, y: target.y };
       damageEnemy(target, dmg, { frost: true });
       dmg *= 0.85;
@@ -691,6 +963,59 @@ function teslaAttack(first, s, multi) {
       target = next;
     }
   }
+}
+function railBeam(angle, s) {
+  let x = G.player.x, y = G.player.y, dx = Math.cos(angle), dy = Math.sin(angle);
+  let left = s.range, bounces = perkLv('rico');
+  const hit = new Set(), pts = [{ x, y }];
+  while (left > 0) {
+    const nx = x + dx * 5, ny = y + dy * 5;
+    left -= 5;
+    const wx = nx < WT || nx > RW - WT, wy = ny < WT || ny > RH - WT;
+    const pil = G.room.pillars.find(o => circleRect(nx, ny, 2, o));
+    if (wx || wy || pil) {
+      pts.push({ x, y });
+      if (bounces-- <= 0) break;
+      let fx = wx, fy = wy;
+      if (pil) { fx = x <= pil.x - 1 || x >= pil.x + pil.w + 1; fy = y <= pil.y - 1 || y >= pil.y + pil.h + 1; if (!fx && !fy) fx = fy = true; }
+      if (fx) dx = -dx;
+      if (fy) dy = -dy;
+      continue;
+    }
+    x = nx; y = ny;
+    for (const e of G.room.enemies) {
+      if (!hittable(e) || hit.has(e) || Math.hypot(e.x - x, e.y - y) > e.r + s.width) continue;
+      hit.add(e);
+      damageEnemy(e, s.dmg, { frost: true, kx: dx * 120, ky: dy * 120 });
+    }
+  }
+  pts.push({ x, y });
+  G.fx.push({ kind: 'bolt', pts, t: 0.2, max: 0.2, w: s.width * 0.8, color: '#7dff6a' });
+}
+function detonate(b) {
+  b.dead = true;
+  const x = clamp(b.x, WT + 4, RW - WT - 4), y = clamp(b.y, WT + 4, RH - WT - 4);
+  if (b.rocket) G.blasts.push({ x, y, r: b.rocket, enemyDmg: b.dmg, playerDmg: 0, delay: 0, frost: true });
+  else G.wells.push({ x, y, r: b.orb, dmg: b.dmg, t: 0.8, tick: 0.25 });
+}
+function updateWells(dt) {
+  for (const w of G.wells) {
+    w.t -= dt; w.tick -= dt;
+    const tick = w.tick <= 0;
+    if (tick) w.tick += 0.25;
+    for (const e of G.room.enemies) {
+      if (!hittable(e)) continue;
+      const d = dist(w, e);
+      if (d > w.r + e.r) continue;
+      if (e.type !== 'boss' && e.type !== 'turret' && d > 6) {
+        const step = Math.min(d, 150 * dt);
+        moveBody(e, (w.x - e.x) / d * step, (w.y - e.y) / d * step);
+      }
+      if (tick) damageEnemy(e, w.dmg * 0.12, { frost: true, quiet: true });
+    }
+    if (w.t <= 0) G.blasts.push({ x: w.x, y: w.y, r: w.r * 0.8, enemyDmg: w.dmg, playerDmg: 0, delay: 0, frost: true });
+  }
+  G.wells = G.wells.filter(w => w.t > 0);
 }
 function boltPoints(a, b) {
   const pts = [{ x: a.x, y: a.y }];
@@ -731,8 +1056,9 @@ pad.addEventListener('pointerdown', ev => {
   ev.preventDefault();
   Sound.init();
   if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+  if (mode !== 'play') return;
   const q = padPos(ev);
-  if (q.x < PW / 2) {
+  if ((q.x < PW / 2) !== settings.swapped) {
     if (joy.id !== null) return;
     joy.id = ev.pointerId; joy.bx = q.x; joy.by = q.y;
     updateJoy(q.x, q.y);
@@ -754,17 +1080,32 @@ window.addEventListener('keydown', ev => {
   keys[k] = true;
   if (ev.repeat) return;
   Sound.init();
-  if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight') dashPressed = 0.15;
-  if (k === 'KeyE') swapWeapon();
-  if (k === 'KeyM') Sound.setMuted(!Sound.muted);
-  if (mode === 'levelup' && /^(Digit|Numpad)[123]$/.test(k)) {
-    const b = $('perkCards').children[+k.slice(-1) - 1];
+  if (mode === 'play' && (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight')) dashPressed = 0.15;
+  if (k === 'KeyE') pickupWeapon();
+  if (k === 'KeyM') toggleSound();
+  if (k === 'Escape' || k === 'KeyP') escapeKey();
+  const num = /^(Digit|Numpad)[1-5]$/.test(k) ? +k.slice(-1) : 0;
+  if (num && mode === 'play') equipSlot(num - 1);
+  if (num && mode === 'levelup') {
+    const b = $('perkCards').children[num - 1];
     if (b) b.click();
   }
-  if (k === 'Enter' && (mode === 'menu' || mode === 'over')) startRun();
 });
 window.addEventListener('keyup', ev => { keys[ev.code] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; releaseJoy(); });
+const releaseInput = () => { for (const k in keys) keys[k] = false; releaseJoy(); dashPressed = 0; };
+const leaving = () => { releaseInput(); if (mode === 'play') pauseGame(); else saveGame(); };
+window.addEventListener('blur', leaving);
+window.addEventListener('pagehide', leaving);
+document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
+function setDesktop(on) {
+  if ($('app').classList.contains('desktop') === on) return;
+  $('app').classList.toggle('desktop', on);
+  resize();
+}
+window.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch') setDesktop(false); }, true);
+cvs.addEventListener('pointerdown', ev => {
+  if (ev.pointerType === 'mouse' && ev.button === 2 && mode === 'play') { Sound.init(); dashPressed = 0.15; }
+});
 document.addEventListener('contextmenu', ev => ev.preventDefault());
 document.addEventListener('touchmove', ev => { if (!ev.target.closest('.screen')) ev.preventDefault(); }, { passive: false });
 document.addEventListener('pointerup', () => Sound.init());
@@ -796,6 +1137,7 @@ function update(dt) {
   if ((G.flowT -= dt) <= 0) { G.flow = buildFlow(); G.flowT = 0.22; }
   updateEnemies(dt);
   updatePlayerBullets(dt);
+  updateWells(dt);
   updateEnemyBullets(dt);
   for (const sw of G.swings) { sw.t -= dt; cutBullets(sw); }
   G.swings = G.swings.filter(s => s.t > 0);
@@ -872,6 +1214,15 @@ function updateEnemies(dt) {
     if (e.dead) continue;
     e.flash = Math.max(0, e.flash - dt);
     if (e.spawn > 0) { e.spawn -= dt; continue; }
+    if (e.burn > 0 && e.state !== 'dying') {
+      e.burn -= dt;
+      e.hp -= e.burnDps * dt;
+      if (Math.random() < dt * 14) burst(e.x, e.y, '#ff8c1a', 1, 70);
+      if (e.hp <= 0) {
+        if (e.type === 'bomber') { e.hp = 0; e.state = 'dying'; e.fuse = 0.75; }
+        else { killEnemy(e); continue; }
+      }
+    }
     let sf = 1;
     if (e.slow > 0) {
       e.slow -= dt;
@@ -940,7 +1291,7 @@ function aiBlaster(e, dt, d) {
   e.cd -= dt;
   if (e.cd <= 0 && see) {
     const n = G.floor >= 3 ? 3 : 1;
-    for (let i = 0; i < n; i++) enemyShot(e.x, e.y, toP + (i - (n - 1) / 2) * 0.22, 185 + G.floor * 6, dmgOf(1), '#d070ff');
+    for (let i = 0; i < n; i++) enemyShot(e.x, e.y, toP + (i - (n - 1) / 2) * 0.22, 185 + shotFloor() * 6, dmgOf(1), '#d070ff');
     e.cd = rand(1.5, 2.1);
   }
 }
@@ -950,7 +1301,7 @@ function aiTurret(e, dt) {
   if (e.cd <= 0) {
     e.alt ^= 1;
     const n = G.floor >= 4 ? 10 : 8;
-    for (let i = 0; i < n; i++) enemyShot(e.x, e.y, i / n * TAU + (e.alt ? Math.PI / n : 0), 135 + G.floor * 5, dmgOf(1), '#ffe23d');
+    for (let i = 0; i < n; i++) enemyShot(e.x, e.y, i / n * TAU + (e.alt ? Math.PI / n : 0), 135 + shotFloor() * 5, dmgOf(1), '#ffe23d');
     e.cd = 2.7;
   }
 }
@@ -1040,7 +1391,7 @@ function aiBoss(b, dt, d) {
 function updatePlayerBullets(dt) {
   for (const b of G.pb) {
     b.life -= dt;
-    if (b.life <= 0) { b.dead = true; continue; }
+    if (b.life <= 0) { if (b.rocket || b.orb) detonate(b); else b.dead = true; continue; }
     const mx = b.vx * dt, my = b.vy * dt;
     const steps = Math.max(1, Math.ceil(Math.hypot(mx, my) / 7));
     for (let s = 0; s < steps && !b.dead; s++) {
@@ -1064,16 +1415,21 @@ function updatePlayerBullets(dt) {
           b.hit.clear();
           b.life += 0.15;
           burst(b.x, b.y, b.color, 3, 70);
+        } else if (b.rocket || b.orb) {
+          b.x = ox; b.y = oy;
+          detonate(b);
         } else {
           b.dead = true;
-          burst(ox, oy, b.color, 3, 70);
+          if (!b.flame) burst(ox, oy, b.color, 3, 70);
         }
         continue;
       }
       for (const e of G.room.enemies) {
         if (!hittable(e) || b.hit.has(e) || Math.hypot(e.x - b.x, e.y - b.y) > e.r + b.r) continue;
         b.hit.add(e);
+        if (b.rocket || b.orb) { detonate(b); break; }
         const sp = Math.hypot(b.vx, b.vy);
+        if (b.flame) { damageEnemy(e, b.dmg, { frost: true, quiet: true, burn: b.dmg * 2 }); continue; }
         damageEnemy(e, b.dmg, { frost: true, kx: b.vx / sp * b.kb, ky: b.vy / sp * b.kb });
         if (!b.wave) { b.dead = true; break; }
       }
@@ -1113,14 +1469,16 @@ function checkClear() {
   if (room.cleared || room.enemies.length || G.blasts.length) return;
   room.cleared = true;
   G.eb = [];
+  G.wells = [];
   Sound.play('unlock');
-  floatText(RW / 2, RH / 2 - 100, 'SOBA OČIŠĆENA', '#6dffb0', 22, 1.5);
+  floatText(RW / 2, RH / 2 - 100, t('cleared'), '#6dffb0', 22, 1.5);
   for (const l of room.loot) l.mag = true;
   if (room.type === 'boss') room.portal = { x: RW / 2, y: RH / 2, t: 0, armed: false };
-  else if (Math.random() < 0.08) {
+  else if (Math.random() < 0.22) {
     const s = freeSpot(room, 16, 90);
     dropWeapon(room, s.x, s.y, rollWeapon(0));
   }
+  saveGame();
 }
 
 function updateLoot(dt) {
@@ -1156,9 +1514,9 @@ const shopPrice = s => {
   return 50 + 15 * f;
 };
 function shopBlock(s) {
-  if (s.sold) return 'RASPRODANO';
-  if (s.kind === 'heal' && G.player.hp >= G.player.maxHp) return 'HP PUN';
-  if (s.kind === 'upgrade' && G.player.weapon.level >= 10) return 'MAX LV';
+  if (s.sold) return t('soldOut');
+  if (s.kind === 'heal' && G.player.hp >= G.player.maxHp) return t('hpFull');
+  if (s.kind === 'upgrade' && G.player.weapon.level >= MAXLV) return 'MAX LV';
   return null;
 }
 function buy(s) {
@@ -1172,6 +1530,7 @@ function buy(s) {
   Sound.play('buy');
   burst(s.x, s.y, '#6dffb0', 30, 200);
   floatText(s.x, s.y - 50, msg, '#8dffc4', 16, 1.8);
+  saveGame();
 }
 
 function openChest(c) {
@@ -1181,13 +1540,13 @@ function openChest(c) {
   burst(c.x, c.y, '#ffd23d', 40, 220);
   const bonus = Math.random();
   if (bonus < 0.72) dropWeapon(G.room, c.x, c.y + 62, rollWeapon(1));
-  else if (bonus < 0.86 && G.player.weapon.level < 10) {
+  else if (bonus < 0.86 && G.player.weapon.level < MAXLV) {
     const w = G.player.weapon;
-    w.level = Math.min(10, w.level + 2);
-    floatText(c.x, c.y - 40, 'NADOGRADNJA: Lv ' + w.level, '#ffd23d', 18, 2);
+    w.level = Math.min(MAXLV, w.level + 2);
+    floatText(c.x, c.y - 40, t('upgraded', w.level), '#ffd23d', 18, 2);
   } else {
     G.pendingLevels++;
-    floatText(c.x, c.y - 40, 'BESPLATAN PERK!', '#ffd23d', 18, 2);
+    floatText(c.x, c.y - 40, t('freePerk'), '#ffd23d', 18, 2);
   }
   dropLoot(G.room, c.x, c.y + 30, 'coin', 18 + G.floor * 7);
   dropLoot(G.room, c.x, c.y + 30, 'xp', 8 + G.floor * 2);
@@ -1202,7 +1561,7 @@ function updateInteractions(dt) {
     if (s.latch || shopBlock(s)) { s.prog = 0; continue; }
     if (p.gold < shopPrice(s)) {
       s.prog = 0; s.latch = true;
-      floatText(s.x, s.y - 66, 'Nedovoljno zlata', '#ff5c6c', 14, 1.3);
+      floatText(s.x, s.y - 66, t('noGold'), '#ff5c6c', 14, 1.3);
       continue;
     }
     s.prog += dt;
@@ -1243,6 +1602,7 @@ function updateEffects(dt) {
 }
 
 /* ---------- Crtanje ---------- */
+const INV_H = 56;
 const glowCache = {};
 function glow(c, x, y, r, color, alpha = 0.55) {
   let s = glowCache[color];
@@ -1276,10 +1636,11 @@ function poly(c, x, y, r, n, rot, fill, stroke, lw = 2.5) {
   if (fill) { c.fillStyle = fill; c.fill(); }
   if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
 }
-function label(c, text, x, y, size, color, align = 'center', bold = true) {
+function label(c, text, x, y, size, color, align = 'center', bold = true, maxW) {
   c.font = (bold ? '800 ' : '500 ') + size + 'px system-ui,sans-serif';
   c.textAlign = align; c.textBaseline = 'middle';
-  c.fillStyle = color; c.fillText(text, x, y);
+  c.fillStyle = color;
+  if (maxW) c.fillText(text, x, y, maxW); else c.fillText(text, x, y);
 }
 
 function drawRoom() {
@@ -1341,8 +1702,8 @@ function drawRoom() {
     ctx.strokeStyle = accent + '55'; ctx.lineWidth = 1; ctx.strokeRect(o.x + 8, o.y + 8, o.w - 16, o.h - 16);
   }
   if (room.type === 'start') {
-    label(ctx, 'SIGURNA ZONA', RW / 2, RH / 2 - 110, 20, '#2fffa077');
-    label(ctx, 'Prođi kroz vrata za istraživanje', RW / 2, RH / 2 - 86, 14, '#9fc8e077');
+    label(ctx, t('safeZone'), RW / 2, RH / 2 - 110, 20, '#2fffa077');
+    label(ctx, t('explore'), RW / 2, RH / 2 - 86, 14, '#9fc8e077', 'center', true, 400);
   }
   if (room.chest) drawChest(room.chest);
   if (room.shop) drawShop(room.shop);
@@ -1356,22 +1717,22 @@ function drawChest(c) {
   const lift = c.open ? 16 : 0;
   ctx.fillRect(c.x - 22, c.y - 19 - lift, 44, 12); ctx.strokeRect(c.x - 22, c.y - 19 - lift, 44, 12);
   if (!c.open) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(c.x - 4, c.y - 10, 8, 10); }
-  label(ctx, c.open ? 'OTVORENO' : 'ŠKRINJA BLAGA', c.x, c.y - 48, 14, '#ffe58a');
+  label(ctx, c.open ? t('chestOpen') : t('chest'), c.x, c.y - 48, 14, '#ffe58a');
 }
 
 function drawShop(shop) {
-  label(ctx, 'KOVAČNICA I TRGOVINA', RW / 2, 130, 19, '#6dffb0');
-  label(ctx, 'Stani na postolje 1 s za kupnju', RW / 2, 154, 13, '#9fc8e0');
-  const info = { heal: ['✚', 'Liječenje', '+4 HP', '#ff5c85'], upgrade: ['⚒', 'Nadogradnja', 'Oružje +1 Lv', '#ffb13b'], perk: ['★', 'Perk', 'Nasumični', '#b98cff'] };
+  label(ctx, t('shopTitle'), RW / 2, 130, 19, '#6dffb0', 'center', true, 400);
+  label(ctx, t('shopHint'), RW / 2, 154, 13, '#9fc8e0', 'center', true, 400);
+  const info = { heal: ['✚', t('heal'), '+4 HP', '#ff5c85'], upgrade: ['⚒', t('forge'), t('weaponUp'), '#ffb13b'], perk: ['★', 'Perk', t('random'), '#b98cff'] };
   for (const s of shop) {
     const [ic, name, sub, col] = info[s.kind];
     const block = shopBlock(s);
     glow(ctx, s.x, s.y, 48, col, block ? 0.15 : 0.4);
     poly(ctx, s.x, s.y, 31, 8, Math.PI / 8, '#101730', block ? '#4a5270' : col);
     label(ctx, ic, s.x, s.y + 1, 25, block ? '#6a7290' : col);
-    label(ctx, block || '● ' + shopPrice(s), s.x, s.y - 52, 15, block ? '#8890aa' : G.player.gold >= shopPrice(s) ? '#ffe14d' : '#ff6a6a');
-    label(ctx, name, s.x, s.y + 48, 13, '#fff');
-    label(ctx, sub, s.x, s.y + 65, 11, '#9fc8e0', 'center', false);
+    label(ctx, block || '● ' + shopPrice(s), s.x, s.y - 52, 15, block ? '#8890aa' : G.player.gold >= shopPrice(s) ? '#ffe14d' : '#ff6a6a', 'center', true, 122);
+    label(ctx, name, s.x, s.y + 48, 13, '#fff', 'center', true, 122);
+    label(ctx, sub, s.x, s.y + 65, 11, '#9fc8e0', 'center', false, 122);
     if (s.prog > 0) {
       ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(s.x, s.y - 82, 13, 0, TAU); ctx.stroke();
@@ -1385,7 +1746,7 @@ function drawPortal(o) {
   const g = Math.min(1, o.t);
   glow(ctx, o.x, o.y, 80 * g, '#8a4dff', 0.8);
   for (let i = 0; i < 4; i++) poly(ctx, o.x, o.y, (38 - i * 8) * g, 6, G.time * (i % 2 ? -2 : 2) + i, null, i % 2 ? '#2ff6ff' : '#c06bff', 2.5);
-  label(ctx, 'PORTAL → KAT ' + (G.floor + 1), o.x, o.y - 56, 15, '#d9b8ff');
+  label(ctx, t('portal', G.floor + 1), o.x, o.y - 56, 15, '#d9b8ff');
 }
 
 function drawDrops() {
@@ -1409,6 +1770,10 @@ function drawWeaponIcon(c, type, x, y, color) {
   if (type === 'plasma') { c.fillRect(-11, -4, 18, 8); c.fillRect(-8, 3, 5, 8); circle(c, 11, 0, 3.5, '#fff'); }
   else if (type === 'scatter') { c.fillRect(-12, -6, 20, 4); c.fillRect(-12, 1, 20, 4); c.fillRect(-12, -3, 6, 12); }
   else if (type === 'katana') { c.beginPath(); c.moveTo(-6, 1); c.quadraticCurveTo(5, -3, 15, -7); c.stroke(); c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(-13, 3); c.lineTo(-6, 1); c.moveTo(-7, -4); c.lineTo(-4, 6); c.stroke(); }
+  else if (type === 'rail') { c.fillRect(-13, -5, 25, 3); c.fillRect(-13, 2, 25, 3); c.fillRect(-9, -3, 7, 6); circle(c, 13, 0, 2.5, '#fff'); }
+  else if (type === 'rocket') { c.fillRect(-12, -5, 19, 10); c.beginPath(); c.moveTo(7, -6); c.lineTo(15, 0); c.lineTo(7, 6); c.closePath(); c.fillStyle = '#fff'; c.fill(); }
+  else if (type === 'flame') { c.fillRect(-13, -3, 15, 6); c.fillRect(-9, 2, 5, 8); circle(c, 7, 0, 4.5, color); circle(c, 13, -2, 3, '#ffe27a'); }
+  else if (type === 'gravity') { circle(c, 3, 0, 9, null, color, 2.5); circle(c, 3, 0, 3.5, '#fff'); c.fillRect(-14, -3, 9, 6); }
   else { c.beginPath(); c.moveTo(-14, 0); c.lineTo(6, 0); c.stroke(); circle(c, 10, 0, 5, null, '#fff', 2); c.beginPath(); c.moveTo(10, -10); c.lineTo(7, -5); c.lineTo(12, -6); c.stroke(); }
   c.restore();
 }
@@ -1416,27 +1781,31 @@ function drawWeaponIcon(c, type, x, y, color) {
 function drawCompare() {
   const d = G.nearWeapon;
   if (!d) return;
-  const cur = G.player.weapon, nw = d.weapon, a = wstats(cur.type, cur.level), b = wstats(nw.type, nw.level);
+  const nw = d.weapon, own = ownedOf(nw.type), upgrade = !!own;
+  const cur = upgrade ? own : G.player.weapon;
+  const next = upgrade ? { type: nw.type, level: Math.min(MAXLV, own.level + 1) } : nw;
+  const a = wstats(cur.type, cur.level), b = wstats(next.type, next.level);
   const info = (t, s) => {
     const n = t === 'plasma' || t === 'scatter' ? s.count : 1;
     return { dmg: s.dmg * n, rate: 1 / s.cd, range: s.range };
   };
-  const A = info(cur.type, a), B = info(nw.type, b), rar = rarityOf(nw.level);
-  const extra = nw.type === 'plasma' ? 'Projektili: ' + b.count : nw.type === 'scatter' ? 'Kugle: ' + b.count + ' + knockback' : nw.type === 'katana' ? 'Siječe metke' + (b.wave ? ' + energetski val' : '') : 'Lančani skokovi: ' + b.jumps;
+  const A = info(cur.type, a), B = info(next.type, b), rar = rarityOf(next.level);
+  const count = next.type === 'tesla' ? b.jumps : b.count;
+  const extra = upgrade ? t('dupe') : t('w_' + next.type, count) + (next.type === 'katana' && b.wave ? t('wave') : '');
   const W = 250, H = 150, x = clamp(d.x - W / 2, WT + 4, RW - WT - W - 4), y = d.y > RH / 2 ? d.y - H - 52 : d.y + 52;
   ctx.fillStyle = '#060a18ee'; ctx.fillRect(x, y, W, H);
   ctx.strokeStyle = rar[1]; ctx.lineWidth = 2; ctx.strokeRect(x, y, W, H);
-  label(ctx, WEAPONS[nw.type].name + '  Lv ' + nw.level, x + W / 2, y + 18, 16, WEAPONS[nw.type].color);
-  label(ctx, rar[0] + ' · ' + extra, x + W / 2, y + 38, 11.5, rar[1]);
-  label(ctx, 'SADA', x + 138, y + 58, 11, '#8aa0c0');
-  label(ctx, 'NOVO', x + 205, y + 58, 11, '#8aa0c0');
-  [['Šteta/napad', A.dmg, B.dmg, 0], ['Napada/s', A.rate, B.rate, 1], ['Domet', A.range, B.range, 0]].forEach((r, i) => {
+  label(ctx, WEAPONS[nw.type].name + '  Lv ' + next.level, x + W / 2, y + 18, 16, WEAPONS[nw.type].color);
+  label(ctx, rar[0] + ' · ' + extra, x + W / 2, y + 38, 11.5, rar[1], 'center', true, W - 10);
+  label(ctx, t('now'), x + 138, y + 58, 11, '#8aa0c0', 'center', true, 60);
+  label(ctx, t('next'), x + 205, y + 58, 11, '#8aa0c0', 'center', true, 60);
+  [[t('statDmg'), A.dmg, B.dmg, 0], [t('statRate'), A.rate, B.rate, 1], [t('statRange'), A.range, B.range, 0]].forEach((r, i) => {
     const yy = y + 78 + i * 20, diff = r[2] - r[1];
-    label(ctx, r[0], x + 12, yy, 13, '#cfe4ff', 'left', false);
+    label(ctx, r[0], x + 12, yy, 13, '#cfe4ff', 'left', false, 96);
     label(ctx, r[1].toFixed(r[3]), x + 138, yy, 13, '#fff');
     label(ctx, r[2].toFixed(r[3]) + (Math.abs(diff) < 0.05 ? '' : diff > 0 ? ' ▲' : ' ▼'), x + 205, yy, 13, Math.abs(diff) < 0.05 ? '#fff' : diff > 0 ? '#52ff8a' : '#ff6a6a');
   });
-  label(ctx, 'Trenutno: ' + WEAPONS[cur.type].name + ' Lv ' + cur.level, x + W / 2, y + H - 10, 10.5, '#8aa0c0', 'center', false);
+  label(ctx, t(upgrade ? 'nowLine' : 'activeLine', WEAPONS[cur.type].name + ' Lv ' + cur.level), x + W / 2, y + H - 10, 10.5, '#8aa0c0', 'center', false, W - 10);
 }
 
 function drawEnemy(e) {
@@ -1545,10 +1914,26 @@ function drawWorld() {
   }
   drawDrops();
   for (const e of G.room.enemies) drawEnemy(e);
+  for (const w of G.wells) {
+    glow(ctx, w.x, w.y, w.r, '#8a4dff', 0.55);
+    circle(ctx, w.x, w.y, 11, '#0c0418', '#d9b8ff', 2);
+    for (let i = 0; i < 3; i++) circle(ctx, w.x, w.y, Math.max(2, w.r * ((i / 3 + w.t * 1.4) % 1)), null, '#b07cff77', 1.5);
+  }
   drawPlayer();
   ctx.globalCompositeOperation = 'lighter';
   for (const b of G.pb) {
-    if (b.wave) {
+    if (b.flame) {
+      ctx.globalAlpha = Math.min(0.7, b.life * 3);
+      glow(ctx, b.x, b.y, b.r * 2, b.color, 0.9);
+      ctx.globalAlpha = 1;
+    } else if (b.orb) {
+      glow(ctx, b.x, b.y, 34, b.color, 0.9);
+      circle(ctx, b.x, b.y, b.r, '#1a0830', b.color, 3);
+    } else if (b.rocket) {
+      const a = Math.atan2(b.vy, b.vx);
+      glow(ctx, b.x - Math.cos(a) * 12, b.y - Math.sin(a) * 12, 20, '#ffb13b', 0.9);
+      poly(ctx, b.x, b.y, 10, 3, a, b.color, '#fff', 1.5);
+    } else if (b.wave) {
       const a = Math.atan2(b.vy, b.vx);
       ctx.globalAlpha = Math.min(1, b.life * 5);
       ctx.strokeStyle = b.color; ctx.lineWidth = 7;
@@ -1615,7 +2000,23 @@ function fitText(text, x, y, size, color, maxW) {
   label(ctx, text, x, y, w > maxW ? size * maxW / w : size, color, 'left');
 }
 
-const HUD_H = 96;
+let HUD_H = 96;
+function perkRows() {
+  const items = [];
+  if (perkLv('vamp')) items.push({ text: '♥ ' + G.player.vampCount + '/8', w: 48, c: '#ff5c85' });
+  for (const k of PERKS) {
+    const n = perkLv(k.id);
+    if (n) items.push({ text: k.ic + (n > 1 ? n : ''), w: n > 9 ? 34 : n > 1 ? 27 : 19, c: k.c });
+  }
+  const rows = [[]];
+  let x = 8;
+  for (const it of items) {
+    if (x + it.w > VW - 104) { rows.push([]); x = 8; }
+    it.x = x; x += it.w;
+    rows[rows.length - 1].push(it);
+  }
+  return rows;
+}
 function drawHUD() {
   const p = G.player;
   ctx.fillStyle = '#070a15'; ctx.fillRect(0, 0, VW, HUD_H);
@@ -1623,20 +2024,11 @@ function drawHUD() {
   const w = Math.max(90, Math.min(300, VW - 98 - 46 - 18));
   bar(8, 7, w, 17, p.hp / p.maxHp, '#e0264f', 'HP ' + p.hp + ' / ' + p.maxHp);
   bar(8, 28, w, 13, p.xp / p.xpNeed, '#2468e8', 'LVL ' + p.level + '  ·  XP ' + p.xp + '/' + p.xpNeed);
-  label(ctx, 'KAT ' + G.floor, 8, 53, 13, '#7ff', 'left');
-  label(ctx, '● ' + p.gold, 70, 53, 13, '#ffd23d', 'left');
+  const floorText = t('floorN', G.floor);
+  label(ctx, floorText, 8, 53, 13, '#7ff', 'left');
+  label(ctx, '● ' + p.gold, Math.max(70, 18 + ctx.measureText(floorText).width), 53, 13, '#ffd23d', 'left');
   fitText(WEAPONS[p.weapon.type].name + ' · Lv ' + p.weapon.level, 8, 70, 13, rarityOf(p.weapon.level)[1], VW - 112);
-  let x = 8;
-  if (perkLv('vamp')) {
-    label(ctx, '♥ ' + p.vampCount + '/8', x, 86, 12, '#ff5c85', 'left');
-    x += 48;
-  }
-  for (const k of PERKS) {
-    const n = perkLv(k.id);
-    if (!n || x > VW - 130) continue;
-    label(ctx, k.ic + (n > 1 ? n : ''), x, 86, 12, k.c, 'left');
-    x += n > 1 ? 26 : 18;
-  }
+  perkRows().forEach((row, i) => { for (const it of row) label(ctx, it.text, it.x, 86 + i * 15, 12, it.c, 'left'); });
   drawMinimap(VW - 98, 4, 92, 88);
 }
 
@@ -1670,7 +2062,8 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#05060d'; ctx.fillRect(0, 0, VW, VH);
   if (!G) return;
-  const availH = VH - HUD_H - 4;
+  HUD_H = 96 + (perkRows().length - 1) * 15;
+  const availH = VH - HUD_H - 4 - INV_H;
   const scale = Math.max(0.1, Math.min((VW - 4) / RW, availH / RH));
   const ox = (VW - RW * scale) / 2, oy = HUD_H + 2 + (availH - RH * scale) / 2;
   const sx = G.shake ? rand(-G.shake, G.shake) : 0, sy = G.shake ? rand(-G.shake, G.shake) : 0;
@@ -1690,30 +2083,60 @@ function render() {
   if (G.banner) {
     ctx.globalAlpha = Math.min(1, G.banner.t * 2);
     ctx.shadowColor = '#0ff'; ctx.shadowBlur = 16;
-    label(ctx, G.banner.text, VW / 2, HUD_H + (VH - HUD_H) * 0.28, Math.min(30, VW / 13), '#fff');
+    label(ctx, G.banner.text, VW / 2, HUD_H + (VH - HUD_H) * 0.28, Math.min(30, VW / 13), '#fff', 'center', true, VW - 20);
     ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   }
-  const sw = $('swap');
-  const show = mode === 'play' && G.nearWeapon && G.player.hp > 0 ? 'block' : 'none';
+  updateSwapButton();
+  updateInventory();
+}
+function updateSwapButton() {
+  const sw = $('swap'), d = G.nearWeapon;
+  const show = mode === 'play' && d && G.player.hp > 0 ? 'block' : 'none';
   if (sw.style.display !== show) sw.style.display = show;
+  if (show === 'none') return;
+  const text = { upgrade: t('upBtn'), take: t('takeBtn'), full: t('swapBtn'), max: 'MAX LV' }[pickupKind(d)];
+  if (sw.textContent !== text) sw.textContent = text;
+}
+let invSig = '';
+function updateInventory() {
+  const sig = G.player.bag.map(w => w ? w.type + w.level : '-').join();
+  if (sig === invSig) return;
+  invSig = sig;
+  G.player.bag.forEach((w, i) => {
+    const b = $('inv').children[i];
+    b.style.borderColor = w ? rarityOf(w.level)[1] : '#24344f';
+    b.style.color = w ? '#fff' : '#66789a';
+    b.querySelector('span').textContent = w ? 'Lv ' + w.level : t('empty');
+    const c = b.querySelector('canvas').getContext('2d');
+    c.clearRect(0, 0, 68, 60);
+    if (w) { c.save(); c.scale(2, 2); drawWeaponIcon(c, w.type, 17, 15, WEAPONS[w.type].color); c.restore(); }
+  });
+}
+for (let i = 0; i < SLOTS; i++) {
+  const b = document.createElement('button');
+  b.innerHTML = '<i>' + (i + 1) + '</i><canvas width="68" height="60"></canvas><span></span>';
+  b.addEventListener('pointerdown', ev => { ev.preventDefault(); Sound.init(); equipSlot(i); });
+  $('inv').appendChild(b);
 }
 
 function renderPad() {
+  if (PH < 60) return;
   const c = pctx;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   c.fillStyle = '#080a14'; c.fillRect(0, 0, PW, PH);
   c.fillStyle = '#1b2748'; c.fillRect(PW / 2, 10, 1, PH - 20);
+  const jx = PW * (settings.swapped ? 0.75 : 0.25);
   if (joy.id !== null) {
     glow(c, joy.bx, joy.by, JR + 22, '#2ff6ff', 0.22);
     circle(c, joy.bx, joy.by, JR, '#2ff6ff14', '#2ff6ff88', 2);
     circle(c, joy.x, joy.y, 24, '#2ff6ff55', '#bff', 2.5);
   } else {
     c.setLineDash([5, 7]);
-    circle(c, PW / 4, PH / 2, Math.min(46, PH / 2 - 14), null, '#2ff6ff33', 2);
+    circle(c, jx, PH / 2, Math.min(46, PH / 2 - 14), null, '#2ff6ff33', 2);
     c.setLineDash([]);
-    label(c, 'KRETANJE', PW / 4, PH / 2, 13, '#5f8fb5');
+    label(c, t('move'), jx, PH / 2, 13, '#5f8fb5', 'center', true, PW / 2 - 20);
   }
-  const bx = PW * 0.75, by = PH / 2, br = Math.max(24, Math.min(62, PH / 2 - 12, PW / 4 - 16));
+  const bx = PW - jx, by = PH / 2, br = Math.max(24, Math.min(62, PH / 2 - 12, PW / 4 - 16));
   const frac = G ? 1 - clamp(G.player.dashCd / dashCooldown(), 0, 1) : 1;
   const ready = frac >= 1;
   if (ready) glow(c, bx, by, br * 1.6, '#ff3bd4', 0.4);
@@ -1726,38 +2149,219 @@ function renderPad() {
   label(c, 'DASH', bx, by + br * 0.28, br * 0.36, ready ? '#fff' : '#a89ac0');
 }
 
-/* ---------- Izbornici i stanja ---------- */
+/* ---------- Spremanje ---------- */
+const SAVE_KEY = 'neoncrypt_save', SET_KEY = 'neoncrypt_settings';
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return localStorage.getItem(k) === v; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); return true; } catch (e) { return false; } }
+};
+const readJson = k => { try { return JSON.parse(store.get(k)); } catch (e) { return null; } };
+const settings = Object.assign({ muted: false, swapped: false, lang: detectLang() }, readJson(SET_KEY));
+if (!Object.hasOwn(LANGS, settings.lang)) settings.lang = detectLang();
+lang = settings.lang;
 function loadBest() {
-  try {
-    const b = JSON.parse(localStorage.getItem('neoncrypt_best'));
-    if (b) return { floor: +b.floor || 0, kills: +b.kills || 0 };
-  } catch (e) { return { floor: 0, kills: 0 }; }
-  return { floor: 0, kills: 0 };
+  const b = readJson('neoncrypt_best') || {};
+  return { floor: +b.floor || 0, kills: +b.kills || 0 };
 }
 let bestMemory = loadBest();
-function saveBest() {
-  try { localStorage.setItem('neoncrypt_best', JSON.stringify(bestMemory)); } catch (e) { return false; }
-  return true;
+const saveBest = () => store.set('neoncrypt_best', JSON.stringify(bestMemory));
+const saveSettings = () => store.set(SET_KEY, JSON.stringify(settings));
+
+function serializeRun() {
+  const rooms = G.rooms.map(r => Object.assign({}, r, { doors: Object.fromEntries(Object.entries(r.doors).map(([d, o]) => [d, G.rooms.indexOf(o)])) }));
+  return JSON.parse(JSON.stringify({
+    floor: G.floor, kills: G.kills, goldTotal: G.goldTotal, time: G.time, pendingLevels: G.pendingLevels,
+    player: G.player, rooms, roomIndex: G.rooms.indexOf(G.room), blasts: G.blasts
+  }));
 }
+function must(ok) { if (!ok) throw new Error('Neispravan save'); }
+const num = v => typeof v === 'number' && Number.isFinite(v);
+const validWeapon = w => w && Object.hasOwn(WEAPONS, w.type) && Number.isInteger(w.level) && w.level >= 1 && w.level <= MAXLV;
+function parseRun(data) {
+  const run = JSON.parse(JSON.stringify(data));
+  const p = run.player;
+  for (const k of ['floor', 'kills', 'goldTotal', 'time', 'pendingLevels', 'roomIndex']) must(num(run[k]));
+  must(run.floor >= 1 && p && Array.isArray(run.rooms) && Array.isArray(run.blasts));
+  for (const k of ['x', 'y', 'r', 'hp', 'maxHp', 'gold', 'xp', 'level', 'xpNeed', 'atkCd', 'face', 'aim', 'dashT', 'dashCd', 'dashDx', 'dashDy', 'inv', 'hurtFlash', 'vampCount', 'ghostT']) must(num(p[k]));
+  must(p.hp > 0 && p.xpNeed > 0 && validWeapon(p.weapon) && Array.isArray(p.bag) && p.bag.length === SLOTS && p.bag.every(w => w === null || validWeapon(w)));
+  must(p.perks && Object.entries(p.perks).every(([id, n]) => PERKS.some(k => k.id === id) && num(n)));
+  for (const r of run.rooms) {
+    must(['start', 'combat', 'treasure', 'shop', 'boss'].includes(r.type) && num(r.gx) && num(r.gy));
+    for (const k of ['pillars', 'spikes', 'enemies', 'loot', 'drops']) must(Array.isArray(r[k]));
+    must(r.enemies.every(e => Object.hasOwn(ETYPES, e.type) && num(e.x) && num(e.y) && num(e.hp)));
+    must(r.drops.every(d => validWeapon(d.weapon) && num(d.x) && num(d.y)));
+    must(!r.shop || r.shop.every(i => ['heal', 'upgrade', 'perk'].includes(i.kind)));
+    const doors = {};
+    for (const [d, i] of Object.entries(r.doors)) { must(Object.hasOwn(DIRS, d) && run.rooms[i]); doors[d] = run.rooms[i]; }
+    r.doors = doors;
+  }
+  must(run.rooms[run.roomIndex]);
+  return run;
+}
+function restoreRun(data) {
+  const run = parseRun(data);
+  const room = run.rooms[run.roomIndex];
+  delete run.roomIndex;
+  G = Object.assign(run, {
+    room, shake: 0, fade: 0.25, banner: { text: t('floorN', run.floor), t: 1.5 }, deadT: 0, nearWeapon: null,
+    eb: [], pb: [], parts: [], texts: [], fx: [], ghosts: [], wells: [], swings: [], flow: null, flowT: 0
+  });
+  G.player.inv = Math.max(G.player.inv, 1.2);
+  invSig = '';
+}
+// savedRun ostaje u memoriji i kad preglednik ne dopušta localStorage
+function loadSaved() {
+  const file = readJson(SAVE_KEY);
+  try { return file && file.run ? (parseRun(file.run), file.run) : null; } catch (e) { return null; }
+}
+let savedRun = null, persisted = true;
+const saveDocument = () => ({ app: 'neon-crypt', version: 1, savedAt: new Date().toISOString(), settings, best: bestMemory, run: savedRun });
+function saveGame() {
+  if (!G || !['play', 'paused', 'levelup', 'chooser'].includes(mode) || G.player.hp <= 0) return false;
+  savedRun = serializeRun();
+  persisted = store.set(SAVE_KEY, JSON.stringify(saveDocument()));
+  return persisted;
+}
+function deleteSave() {
+  savedRun = null;
+  store.del(SAVE_KEY);
+}
+function say(text) { for (const el of document.querySelectorAll('#menu .msg, #pause .msg')) el.textContent = text; }
+function exportSave() {
+  if (mode === 'paused') saveGame();
+  if (!savedRun) { say(t('noSave')); return; }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(saveDocument(), null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'neon-crypt-save.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  say(t('downloadStarted', 'neon-crypt-save.json'));
+}
+function importText(text) {
+  let file;
+  try {
+    file = JSON.parse(text);
+    must(file && file.app === 'neon-crypt' && file.version === 1);
+    parseRun(file.run);
+  } catch (e) { say(t('badSave')); return; }
+  const apply = () => {
+    savedRun = file.run;
+    if (file.settings) {
+      settings.muted = file.settings.muted === true;
+      settings.swapped = file.settings.swapped === true;
+      if (Object.hasOwn(LANGS, file.settings.lang)) settings.lang = file.settings.lang;
+      applySettings();
+    }
+    const b = file.best || {};
+    bestMemory = { floor: Math.max(bestMemory.floor, +b.floor || 0), kills: Math.max(bestMemory.kills, +b.kills || 0) };
+    saveBest();
+    persisted = store.set(SAVE_KEY, JSON.stringify(saveDocument()));
+    openMenu();
+    say(t('loaded', Math.floor(+file.run.floor)));
+  };
+  if (savedRun) ask(t('importWarn'), apply);
+  else apply();
+}
+
+/* ---------- Izbornici i stanja ---------- */
 function showScreen(id) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('show', s.id === id);
 }
 function showMenuBest() {
-  $('menuBest').innerHTML = '<b>Najbolji rezultat:</b> ' + (bestMemory.floor ? 'kat ' + bestMemory.floor + ' · poraženih ' + bestMemory.kills : 'još ga nema');
+  $('menuBest').innerHTML = '<b>' + t('best') + ':</b> ' + (bestMemory.floor ? t('bestLine', bestMemory.floor, bestMemory.kills) : t('noBest'));
 }
+let currentScreen = 'menu';
+function goTo(newMode, screen) {
+  mode = newMode;
+  currentScreen = screen;
+  showScreen(screen);
+  releaseInput();
+  if (newMode !== 'play') $('swap').style.display = 'none';
+  $('continue').hidden = !savedRun;
+  $('menuExport').hidden = !savedRun;
+  $('play').classList.toggle('main', !savedRun);
+}
+function openMenu() { showMenuBest(); say(''); goTo('menu', 'menu'); }
 function startRun() {
   Sound.init();
-  newGame();
-  releaseJoy();
-  dashPressed = 0;
+  deleteSave();
   mode = 'play';
-  showScreen(null);
+  newGame();
+  invSig = '';
+  goTo('play', null);
+  saveGame();
+}
+function continueRun() {
+  if (!savedRun) return;
+  Sound.init();
+  restoreRun(savedRun);
+  goTo('play', null);
+}
+function pauseGame() {
+  if (mode !== 'play' || G.player.hp <= 0) return;
+  goTo('paused', 'pause');
+  say(saveGame() ? '' : t('noStorage'));
+}
+const resumeGame = () => goTo('play', null);
+let backTo = null;
+function openSettings() {
+  backTo = { mode, screen: currentScreen };
+  goTo('settings', 'settings');
+}
+const closeSettings = () => goTo(backTo.mode, backTo.screen);
+let confirmYes = null, confirmBack = null;
+function ask(text, yes) {
+  confirmYes = yes;
+  confirmBack = { mode, screen: currentScreen };
+  $('confirmText').textContent = text;
+  goTo('confirm', 'confirm');
+}
+const cancelConfirm = () => goTo(confirmBack.mode, confirmBack.screen);
+function openChooser(d) {
+  goTo('chooser', 'chooser');
+  $('chooserText').textContent = t('chooseText', WEAPONS[d.weapon.type].name, d.weapon.level);
+  const list = $('chooserList');
+  list.innerHTML = '';
+  [G.player.weapon, ...G.player.bag].forEach((w, i) => {
+    const b = document.createElement('button');
+    b.className = 'menuBtn';
+    b.style.borderColor = rarityOf(w.level)[1];
+    b.style.padding = '9px';
+    b.textContent = (i ? t('slot', i) : t('active')) + ': ' + WEAPONS[w.type].name + ' · Lv ' + w.level;
+    b.addEventListener('click', () => { goTo('play', null); replaceWeapon(d, i - 1); saveGame(); });
+    list.appendChild(b);
+  });
+}
+function applySettings() {
+  Sound.setMuted(settings.muted);
+  lang = settings.lang;
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang === 'zh' ? 'zh-CN' : lang;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
+  for (const b of $('langs').children) b.classList.toggle('on', b.dataset.lang === lang);
+  $('pauseBtn').setAttribute('aria-label', t('pause'));
+  $('setSound').textContent = settings.muted ? '🔇 ' + t('soundOff') : '🔊 ' + t('soundOn');
+  $('setSides').textContent = t(settings.swapped ? 'sidesSwapped' : 'sidesNormal');
+  showMenuBest();
+  say('');
+  invSig = '';
+  releaseJoy();
+}
+function toggleSound() {
+  settings.muted = !settings.muted;
+  applySettings();
+  saveSettings();
+}
+function escapeKey() {
+  if (mode === 'play') pauseGame();
+  else if (mode === 'paused') resumeGame();
+  else if (mode === 'settings') closeSettings();
+  else if (mode === 'confirm') cancelConfirm();
+  else if (mode === 'chooser') resumeGame();
 }
 let perkReadyAt = 0;
 function openPerks() {
-  mode = 'levelup';
-  releaseJoy();
-  dashPressed = 0;
+  goTo('levelup', 'levelup');
   Sound.play('level');
   const box = $('perkCards');
   box.innerHTML = '';
@@ -1768,20 +2372,18 @@ function openPerks() {
     const b = document.createElement('button');
     b.className = 'card';
     b.style.setProperty('--c', k.c);
-    b.innerHTML = '<div class="ic">' + k.ic + '</div><div><div class="nm">' + k.name + (perkLv(k.id) ? ' (' + (perkLv(k.id) + 1) + '. razina)' : '') + '</div><div class="ds">' + k.desc + '</div></div>';
+    b.innerHTML = '<div class="ic">' + k.ic + '</div><div><div class="nm">' + k.name + (perkLv(k.id) ? t('perkLevel', perkLv(k.id) + 1) : '') + '</div><div class="ds">' + t('p_' + k.id) + '</div></div>';
     b.addEventListener('click', () => {
       if (mode !== 'levelup' || performance.now() < perkReadyAt) return;
       applyPerk(k.id);
       G.pendingLevels--;
       dashPressed = 0;
-      mode = 'play';
-      showScreen(null);
+      goTo('play', null);
       if (G.pendingLevels > 0) openPerks();
+      saveGame();
     });
     box.appendChild(b);
   }
-  showScreen('levelup');
-  $('swap').style.display = 'none';
 }
 function gameOver() {
   mode = 'over';
@@ -1789,20 +2391,54 @@ function gameOver() {
   const newFloor = G.floor > bestMemory.floor, newKills = G.kills > bestMemory.kills;
   bestMemory = { floor: Math.max(bestMemory.floor, G.floor), kills: Math.max(bestMemory.kills, G.kills) };
   saveBest();
-  $('summary').innerHTML = '<b>Dosegnuti kat:</b> ' + G.floor + (newFloor ? ' ★ rekord' : '') +
-    '<br><b>Poraženi neprijatelji:</b> ' + G.kills + (newKills ? ' ★ rekord' : '') +
-    '<br><b>Sakupljeno zlato:</b> ' + G.goldTotal +
-    '<br><b>Razina lika:</b> ' + G.player.level +
-    '<br><br><b>Najbolji rezultat:</b> kat ' + bestMemory.floor + ' · poraženih ' + bestMemory.kills;
+  deleteSave();
+  const line = (key, value, rec) => '<b>' + t(key) + ':</b> ' + value + (rec ? ' ★ ' + t('record') : '');
+  $('summary').innerHTML = [line('sumFloor', G.floor, newFloor), line('sumKills', G.kills, newKills), line('sumGold', G.goldTotal), line('sumLevel', G.player.level), '', line('best', t('bestLine', bestMemory.floor, bestMemory.kills))].join('<br>');
   showMenuBest();
   showScreen('over');
   $('swap').style.display = 'none';
 }
 
-$('play').addEventListener('click', startRun);
-$('again').addEventListener('click', startRun);
-$('mute').addEventListener('click', ev => { Sound.init(); Sound.setMuted(!Sound.muted); ev.currentTarget.blur(); });
-$('swap').addEventListener('pointerdown', ev => { ev.preventDefault(); Sound.init(); swapWeapon(); });
+for (const id of LANG_IDS) {
+  const b = document.createElement('button');
+  b.dataset.lang = id;
+  b.textContent = LANGS[id];
+  b.addEventListener('click', () => { b.blur(); settings.lang = id; applySettings(); saveSettings(); });
+  $('langs').appendChild(b);
+}
+const onClick = (id, fn) => $(id).addEventListener('click', ev => { Sound.init(); ev.currentTarget.blur(); fn(); });
+const newGameAsk = () => savedRun ? ask(t('newWarn'), startRun) : startRun();
+onClick('play', newGameAsk);
+onClick('restart', newGameAsk);
+onClick('continue', continueRun);
+onClick('again', startRun);
+onClick('pauseBtn', pauseGame);
+onClick('resume', resumeGame);
+onClick('saveBtn', () => say(saveGame() ? '✔ ' + t('saved') : t('noStorage')));
+onClick('quit', () => {
+  const ok = saveGame();
+  openMenu();
+  if (!ok) say(t('memoryOnly'));
+});
+onClick('setSound', toggleSound);
+onClick('setSides', () => { settings.swapped = !settings.swapped; applySettings(); saveSettings(); });
+onClick('setBack', closeSettings);
+onClick('yes', () => { cancelConfirm(); confirmYes(); });
+onClick('no', cancelConfirm);
+onClick('leave', resumeGame);
+for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => {
+  Sound.init(); b.blur();
+  if (b.dataset.act === 'settings') openSettings();
+  else if (b.dataset.act === 'export') exportSave();
+  else $('file').click();
+});
+$('file').addEventListener('change', ev => {
+  const f = ev.target.files[0];
+  ev.target.value = '';
+  if (f) f.text().then(importText, () => say(t('readFail')));
+});
+$('swap').addEventListener('pointerdown', ev => { ev.preventDefault(); Sound.init(); });
+$('swap').addEventListener('click', () => { $('swap').blur(); pickupWeapon(); });
 
 let lastT = performance.now();
 function frame(now) {
@@ -1814,8 +2450,11 @@ function frame(now) {
   renderPad();
   requestAnimationFrame(frame);
 }
+setDesktop(window.matchMedia('(pointer: fine)').matches);
 resize();
-showMenuBest();
+savedRun = loadSaved();
+applySettings();
+openMenu();
 requestAnimationFrame(frame);
 </script>
 </body>
